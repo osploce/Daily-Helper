@@ -1,0 +1,222 @@
+export type Category = "zdravlje" | "dom" | "socijalno" | "um" | "tijelo";
+
+export interface TaskDef {
+  id: string;
+  label: string;
+  category: Category;
+  xp: number;
+}
+
+export interface BadgeDef {
+  id: string;
+  label: string;
+  description: string;
+  icon: string;
+  condition: (stats: GameStats) => boolean;
+}
+
+export interface GameStats {
+  totalXp: number;
+  totalTasks: number;
+  longestStreak: number;
+  currentStreak: number;
+  completedCategories: Record<Category, number>;
+  earnedBadges: string[];
+}
+
+export const CATEGORIES: Record<Category, { label: string; color: string; lightBg: string; darkBg: string }> = {
+  zdravlje: {
+    label: "Zdravlje",
+    color: "text-emerald-700",
+    lightBg: "bg-emerald-50 border-emerald-200",
+    darkBg: "bg-emerald-100",
+  },
+  dom: {
+    label: "Dom",
+    color: "text-sky-700",
+    lightBg: "bg-sky-50 border-sky-200",
+    darkBg: "bg-sky-100",
+  },
+  socijalno: {
+    label: "Socijalno",
+    color: "text-orange-700",
+    lightBg: "bg-orange-50 border-orange-200",
+    darkBg: "bg-orange-100",
+  },
+  um: {
+    label: "Um",
+    color: "text-purple-700",
+    lightBg: "bg-purple-50 border-purple-200",
+    darkBg: "bg-purple-100",
+  },
+  tijelo: {
+    label: "Tijelo",
+    color: "text-rose-700",
+    lightBg: "bg-rose-50 border-rose-200",
+    darkBg: "bg-rose-100",
+  },
+};
+
+export const CATEGORY_ICON_BG: Record<Category, string> = {
+  zdravlje: "bg-emerald-500",
+  dom: "bg-sky-500",
+  socijalno: "bg-orange-500",
+  um: "bg-purple-500",
+  tijelo: "bg-rose-500",
+};
+
+export const TASKS: TaskDef[] = [
+  { id: "z1", label: "Popij 8 čaša vode", category: "zdravlje", xp: 10 },
+  { id: "z2", label: "Uzmi lijek ili vitamin", category: "zdravlje", xp: 10 },
+  { id: "z3", label: "Prošetaj 20 minuta", category: "zdravlje", xp: 10 },
+  { id: "z4", label: "Provjeri krvni tlak", category: "zdravlje", xp: 10 },
+  { id: "z5", label: "Jedi voće ili povrće", category: "zdravlje", xp: 10 },
+
+  { id: "d1", label: "Pospremite sobu", category: "dom", xp: 10 },
+  { id: "d2", label: "Zalij cvijeće", category: "dom", xp: 10 },
+  { id: "d3", label: "Pripremi obrok", category: "dom", xp: 10 },
+  { id: "d4", label: "Iznesite smeće", category: "dom", xp: 10 },
+  { id: "d5", label: "Obrišite prašinu", category: "dom", xp: 10 },
+
+  { id: "s1", label: "Nazovi prijatelja ili obitelj", category: "socijalno", xp: 10 },
+  { id: "s2", label: "Pošalji poruku nekome", category: "socijalno", xp: 10 },
+  { id: "s3", label: "Razgovaraj s komšijom", category: "socijalno", xp: 10 },
+  { id: "s4", label: "Zahvali nekome danas", category: "socijalno", xp: 10 },
+
+  { id: "u1", label: "Pročitaj 15 minuta", category: "um", xp: 10 },
+  { id: "u2", label: "Napiši zahvalnost u dnevnik", category: "um", xp: 10 },
+  { id: "u3", label: "Uradi zagonetku ili sudoku", category: "um", xp: 10 },
+  { id: "u4", label: "Meditiraj 5 minuta", category: "um", xp: 10 },
+
+  { id: "t1", label: "Uradi istezanje", category: "tijelo", xp: 10 },
+  { id: "t2", label: "Vježbaj 15 minuta", category: "tijelo", xp: 10 },
+  { id: "t3", label: "Idi u krevet na vrijeme", category: "tijelo", xp: 10 },
+  { id: "t4", label: "Sjedni ravno i odmori oči", category: "tijelo", xp: 10 },
+];
+
+export const CATEGORY_BONUS_XP = 25;
+
+export const LEVELS = [
+  { min: 0, label: "Početnik" },
+  { min: 100, label: "Napredni" },
+  { min: 300, label: "Iskusni" },
+  { min: 600, label: "Veteran" },
+  { min: 1000, label: "Legenda" },
+];
+
+export function getLevel(xp: number): { label: string; nextMin: number; progress: number } {
+  let level = LEVELS[0];
+  let nextMin = LEVELS[1].min;
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    if (xp >= LEVELS[i].min) {
+      level = LEVELS[i];
+      nextMin = LEVELS[i + 1]?.min ?? LEVELS[i].min + 500;
+      break;
+    }
+  }
+  const prevMin = level.min;
+  const progress = Math.min(100, Math.round(((xp - prevMin) / (nextMin - prevMin)) * 100));
+  return { label: level.label, nextMin, progress };
+}
+
+export const BADGES: BadgeDef[] = [
+  {
+    id: "first_step",
+    label: "Prvi korak",
+    description: "Završi prvu dnevnu zadaću",
+    icon: "star",
+    condition: (s) => s.totalTasks >= 1,
+  },
+  {
+    id: "ten_tasks",
+    label: "Vrijedan radnik",
+    description: "Završi ukupno 10 zadaća",
+    icon: "check-circle",
+    condition: (s) => s.totalTasks >= 10,
+  },
+  {
+    id: "fifty_tasks",
+    label: "Marljivi heroj",
+    description: "Završi ukupno 50 zadaća",
+    icon: "award",
+    condition: (s) => s.totalTasks >= 50,
+  },
+  {
+    id: "hundred_tasks",
+    label: "Centurion",
+    description: "Završi ukupno 100 zadaća",
+    icon: "trophy",
+    condition: (s) => s.totalTasks >= 100,
+  },
+  {
+    id: "streak_3",
+    label: "Konstanta",
+    description: "3 dana zaredom",
+    icon: "flame",
+    condition: (s) => s.longestStreak >= 3,
+  },
+  {
+    id: "streak_7",
+    label: "Sedmica",
+    description: "7 dana zaredom",
+    icon: "zap",
+    condition: (s) => s.longestStreak >= 7,
+  },
+  {
+    id: "streak_30",
+    label: "Mjesec dana",
+    description: "30 dana zaredom",
+    icon: "crown",
+    condition: (s) => s.longestStreak >= 30,
+  },
+  {
+    id: "health_hero",
+    label: "Zdravstveni heroj",
+    description: "Završi kategoriju Zdravlje 5 puta",
+    icon: "heart",
+    condition: (s) => (s.completedCategories.zdravlje ?? 0) >= 5,
+  },
+  {
+    id: "social_butterfly",
+    label: "Socijalni leptir",
+    description: "Završi kategoriju Socijalno 5 puta",
+    icon: "users",
+    condition: (s) => (s.completedCategories.socijalno ?? 0) >= 5,
+  },
+  {
+    id: "home_master",
+    label: "Majstor doma",
+    description: "Završi kategoriju Dom 5 puta",
+    icon: "home",
+    condition: (s) => (s.completedCategories.dom ?? 0) >= 5,
+  },
+  {
+    id: "mind_master",
+    label: "Mudrac",
+    description: "Završi kategoriju Um 5 puta",
+    icon: "brain",
+    condition: (s) => (s.completedCategories.um ?? 0) >= 5,
+  },
+  {
+    id: "body_master",
+    label: "Sportaš",
+    description: "Završi kategoriju Tijelo 5 puta",
+    icon: "activity",
+    condition: (s) => (s.completedCategories.tijelo ?? 0) >= 5,
+  },
+  {
+    id: "legend",
+    label: "Legenda",
+    description: "Dostigni 1000 XP",
+    icon: "gem",
+    condition: (s) => s.totalXp >= 1000,
+  },
+];
+
+export const AVATAR_OPTIONS = [
+  { id: "sun", emoji: "☀️", label: "Sunce" },
+  { id: "star", emoji: "⭐", label: "Zvijezda" },
+  { id: "flower", emoji: "🌸", label: "Cvijet" },
+  { id: "mountain", emoji: "⛰️", label: "Planina" },
+  { id: "leaf", emoji: "🌿", label: "List" },
+];

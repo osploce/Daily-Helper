@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Dnevna Igra"
+version = "1.0.0"
+id = "artifacts/dnevna-igra"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21031
+
+[services.development]
+run = "pnpm --filter @workspace/dnevna-igra run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/dnevna-igra", "run", "build" ]
+publicDir = "artifacts/dnevna-igra/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21031"
+BASE_PATH = "/"
