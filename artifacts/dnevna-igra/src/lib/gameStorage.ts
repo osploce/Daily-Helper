@@ -1,4 +1,17 @@
-import { Category, GameStats, TASKS, CATEGORY_BONUS_XP, BADGES, TASKS as ALL_TASKS } from "./gameData";
+import { Category, GameStats, TASKS, CATEGORY_BONUS_XP, BADGES, TaskDef } from "./gameData";
+
+export interface CustomTask {
+  id: string;
+  label: string;
+  category: Category;
+  xp: number;
+}
+
+interface TaskOverrides {
+  deletedIds: string[];
+  editedLabels: Record<string, string>;
+  customTasks: CustomTask[];
+}
 
 const STORAGE_KEYS = {
   playerName: "dnevna_igra_name",
@@ -7,6 +20,7 @@ const STORAGE_KEYS = {
   todayDate: "dnevna_igra_today",
   todayCompleted: "dnevna_igra_completed",
   lastStreakDate: "dnevna_igra_streak_date",
+  taskOverrides: "dnevna_igra_task_overrides",
 };
 
 function today(): string {
@@ -52,6 +66,67 @@ function saveStats(stats: GameStats) {
   localStorage.setItem(STORAGE_KEYS.stats, JSON.stringify(stats));
 }
 
+function getOverrides(): TaskOverrides {
+  const raw = localStorage.getItem(STORAGE_KEYS.taskOverrides);
+  if (raw) {
+    try {
+      return JSON.parse(raw) as TaskOverrides;
+    } catch {
+      // ignore
+    }
+  }
+  return { deletedIds: [], editedLabels: {}, customTasks: [] };
+}
+
+function saveOverrides(overrides: TaskOverrides) {
+  localStorage.setItem(STORAGE_KEYS.taskOverrides, JSON.stringify(overrides));
+}
+
+export function getEffectiveTasks(): TaskDef[] {
+  const overrides = getOverrides();
+  const predefined = TASKS.filter((t) => !overrides.deletedIds.includes(t.id)).map((t) => ({
+    ...t,
+    label: overrides.editedLabels[t.id] ?? t.label,
+  }));
+  return [...predefined, ...overrides.customTasks];
+}
+
+export function addCustomTask(label: string, category: Category): CustomTask {
+  const overrides = getOverrides();
+  const task: CustomTask = {
+    id: `custom_${Date.now()}`,
+    label,
+    category,
+    xp: 10,
+  };
+  overrides.customTasks.push(task);
+  saveOverrides(overrides);
+  return task;
+}
+
+export function deleteTask(taskId: string) {
+  const overrides = getOverrides();
+  if (taskId.startsWith("custom_")) {
+    overrides.customTasks = overrides.customTasks.filter((t) => t.id !== taskId);
+  } else {
+    if (!overrides.deletedIds.includes(taskId)) {
+      overrides.deletedIds.push(taskId);
+    }
+  }
+  saveOverrides(overrides);
+}
+
+export function editTaskLabel(taskId: string, newLabel: string) {
+  const overrides = getOverrides();
+  if (taskId.startsWith("custom_")) {
+    const t = overrides.customTasks.find((t) => t.id === taskId);
+    if (t) t.label = newLabel;
+  } else {
+    overrides.editedLabels[taskId] = newLabel;
+  }
+  saveOverrides(overrides);
+}
+
 export function getTodayCompleted(): string[] {
   const storedDate = localStorage.getItem(STORAGE_KEYS.todayDate);
   if (storedDate !== today()) {
@@ -72,7 +147,8 @@ export function completeTask(taskId: string): { xpGained: number; bonusXp: numbe
   const completed = getTodayCompleted();
   if (completed.includes(taskId)) return { xpGained: 0, bonusXp: 0, newBadges: [] };
 
-  const task = TASKS.find((t) => t.id === taskId);
+  const effectiveTasks = getEffectiveTasks();
+  const task = effectiveTasks.find((t) => t.id === taskId);
   if (!task) return { xpGained: 0, bonusXp: 0, newBadges: [] };
 
   const newCompleted = [...completed, taskId];
@@ -83,7 +159,7 @@ export function completeTask(taskId: string): { xpGained: number; bonusXp: numbe
   stats.totalTasks += 1;
 
   let bonusXp = 0;
-  const catTasks = ALL_TASKS.filter((t) => t.category === task.category);
+  const catTasks = effectiveTasks.filter((t) => t.category === task.category);
   const catDone = newCompleted.filter((id) => catTasks.some((t) => t.id === id));
   if (catDone.length === catTasks.length) {
     bonusXp = CATEGORY_BONUS_XP;
@@ -133,9 +209,10 @@ function checkBadges(stats: GameStats): string[] {
 
 export function getTodayProgress(): { completed: number; total: number; xpToday: number } {
   const completed = getTodayCompleted();
+  const effectiveTasks = getEffectiveTasks();
   const xpToday = completed.reduce((sum, id) => {
-    const t = TASKS.find((task) => task.id === id);
+    const t = effectiveTasks.find((task) => task.id === id);
     return sum + (t?.xp ?? 0);
   }, 0);
-  return { completed: completed.length, total: TASKS.length, xpToday };
+  return { completed: completed.length, total: effectiveTasks.length, xpToday };
 }

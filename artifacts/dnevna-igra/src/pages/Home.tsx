@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Brain, Dumbbell } from "lucide-react";
-import { getPlayerName, getStats, getTodayProgress, getTodayCompleted } from "@/lib/gameStorage";
-import { getLevel, TASKS, CATEGORY_ICON_BG, CATEGORIES, Category } from "@/lib/gameData";
+import { getPlayerName, getStats, getTodayProgress, getTodayCompleted, getEffectiveTasks } from "@/lib/gameStorage";
+import { getLevel, CATEGORY_ICON_BG, CATEGORIES, Category } from "@/lib/gameData";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   zdravlje: <HeartPulse className="w-5 h-5 text-white" />,
@@ -40,6 +40,7 @@ export default function Home() {
     weekday: "long",
     day: "numeric",
     month: "long",
+    year: "numeric",
   });
 
   return (
@@ -123,7 +124,7 @@ export default function Home() {
         <h2 className="text-xl font-bold mb-3">Današnje kategorije</h2>
         <div className="space-y-3">
           {categoryList.map((cat, idx) => {
-            const catTasks = TASKS.filter((t) => t.category === cat);
+            const catTasks = getEffectiveTasks().filter((t) => t.category === cat);
             const doneCount = todayCompleted.filter((id) => catTasks.some((t) => t.id === id)).length;
             const pct = Math.round((doneCount / catTasks.length) * 100);
             const info = CATEGORIES[cat];
