@@ -104,7 +104,7 @@ export default function Tasks() {
             className="fixed top-24 right-6 z-50 pointer-events-none"
           >
             <span className="bg-primary text-foreground font-black text-2xl rounded-full px-4 py-1 shadow-lg">
-              +{f.xp + f.bonus} XP
+              +{f.xp + f.bonus} bodova
             </span>
           </motion.div>
         ))}
@@ -297,7 +297,7 @@ export default function Tasks() {
                     </span>
                     {!isDone && (
                       <span className="text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5 shrink-0">
-                        +{task.xp} XP
+                        +{task.xp} bod.
                       </span>
                     )}
                   </motion.button>

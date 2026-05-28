@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Brain, Dumbbell } from "lucide-react";
+import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Lightbulb, Dumbbell } from "lucide-react";
 import { getPlayerName, getStats, getTodayProgress, getTodayCompleted, getEffectiveTasks } from "@/lib/gameStorage";
 import { getLevel, CATEGORY_ICON_BG, CATEGORIES, Category } from "@/lib/gameData";
 
@@ -8,7 +8,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   zdravlje: <HeartPulse className="w-5 h-5 text-white" />,
   dom: <House className="w-5 h-5 text-white" />,
   socijalno: <Users className="w-5 h-5 text-white" />,
-  um: <Brain className="w-5 h-5 text-white" />,
+  um: <Lightbulb className="w-5 h-5 text-white" />,
   tijelo: <Dumbbell className="w-5 h-5 text-white" />,
 };
 
@@ -29,13 +29,6 @@ export default function Home() {
   const level = getLevel(stats.totalXp);
   const todayCompleted = getTodayCompleted();
 
-  const greetings = () => {
-    const h = new Date().getHours();
-    if (h < 12) return "Dobro jutro";
-    if (h < 17) return "Dobar dan";
-    return "Dobro veče";
-  };
-
   const dateStr = new Date().toLocaleDateString("hr-HR", {
     weekday: "long",
     day: "numeric",
@@ -53,7 +46,7 @@ export default function Home() {
       >
         <p className="text-sm font-semibold uppercase tracking-wide opacity-70">{dateStr}</p>
         <h1 className="text-3xl font-bold mt-1">
-          {greetings()}, {playerName}!
+          Pozdrav, {playerName}!
         </h1>
         <p className="mt-1 opacity-80 text-base">Što si sve dobro uradio/la danas?</p>
 
@@ -64,7 +57,7 @@ export default function Home() {
               <Star className="w-5 h-5" />
               {level.label}
             </span>
-            <span className="text-sm font-semibold opacity-70">{stats.totalXp} XP</span>
+            <span className="text-sm font-semibold opacity-70">{stats.totalXp} bodova</span>
           </div>
           <div className="h-4 rounded-full bg-white/40 overflow-hidden">
             <motion.div
