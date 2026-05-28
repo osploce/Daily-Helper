@@ -1,4 +1,4 @@
-import { Category, GameStats, TASKS, CATEGORY_BONUS_XP, BADGES, TaskDef } from "./gameData";
+import { Category, GameStats, TASKS, CATEGORY_BONUS_XP, BADGES, TaskDef, REWARDS, RewardDef } from "./gameData";
 
 export interface CustomTask {
   id: string;
@@ -231,6 +231,77 @@ function checkBadges(stats: GameStats): string[] {
     }
   }
   return newBadges;
+}
+
+// ── REWARDS ─────────────────────────────────────────────────────────────────
+
+interface RewardOverrides {
+  deletedIds: string[];
+  edited: Record<string, { label?: string; emoji?: string; cost?: number }>;
+  customRewards: RewardDef[];
+}
+
+const REWARD_KEYS = {
+  overrides: "dnevna_igra_reward_overrides",
+};
+
+function getRewardOverrides(): RewardOverrides {
+  const raw = localStorage.getItem(REWARD_KEYS.overrides);
+  if (raw) { try { return JSON.parse(raw) as RewardOverrides; } catch { /* ignore */ } }
+  return { deletedIds: [], edited: {}, customRewards: [] };
+}
+function saveRewardOverrides(o: RewardOverrides) {
+  localStorage.setItem(REWARD_KEYS.overrides, JSON.stringify(o));
+}
+
+export function getEffectiveRewards(): RewardDef[] {
+  const o = getRewardOverrides();
+  const predefined = REWARDS.filter((r) => !o.deletedIds.includes(r.id)).map((r) => ({
+    ...r, ...(o.edited[r.id] ?? {}),
+  }));
+  return [...predefined, ...o.customRewards];
+}
+
+export function addCustomReward(label: string, emoji: string, cost: number): RewardDef {
+  const o = getRewardOverrides();
+  const reward: RewardDef = { id: `cr_${Date.now()}`, label, emoji, cost };
+  o.customRewards.push(reward);
+  saveRewardOverrides(o);
+  return reward;
+}
+
+export function deleteReward(rewardId: string) {
+  const o = getRewardOverrides();
+  if (rewardId.startsWith("cr_")) {
+    o.customRewards = o.customRewards.filter((r) => r.id !== rewardId);
+  } else {
+    if (!o.deletedIds.includes(rewardId)) o.deletedIds.push(rewardId);
+  }
+  saveRewardOverrides(o);
+}
+
+export function editReward(rewardId: string, changes: { label?: string; emoji?: string; cost?: number }) {
+  const o = getRewardOverrides();
+  if (rewardId.startsWith("cr_")) {
+    const r = o.customRewards.find((r) => r.id === rewardId);
+    if (r) Object.assign(r, changes);
+  } else {
+    o.edited[rewardId] = { ...(o.edited[rewardId] ?? {}), ...changes };
+  }
+  saveRewardOverrides(o);
+}
+
+export function redeemReward(rewardId: string): { success: boolean; message: string } {
+  const rewards = getEffectiveRewards();
+  const reward = rewards.find((r) => r.id === rewardId);
+  if (!reward) return { success: false, message: "Nagrada nije pronađena." };
+  const stats = getStats();
+  if (stats.totalXp < reward.cost) {
+    return { success: false, message: `Trebate još ${reward.cost - stats.totalXp} bodova.` };
+  }
+  stats.totalXp -= reward.cost;
+  saveStats(stats);
+  return { success: true, message: `Uživajte u: ${reward.emoji} ${reward.label}!` };
 }
 
 export function getTodayProgress(): { completed: number; total: number; xpToday: number } {

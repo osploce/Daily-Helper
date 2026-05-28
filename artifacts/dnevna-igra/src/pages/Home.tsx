@@ -29,12 +29,13 @@ export default function Home() {
   const level = getLevel(stats.totalXp);
   const todayCompleted = getTodayCompleted();
 
-  const dateStr = new Date().toLocaleDateString("hr-HR", {
+  const rawDate = new Date().toLocaleDateString("hr-HR", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+  const dateStr = rawDate.endsWith(".") ? rawDate : rawDate + ".";
 
   return (
     <div className="space-y-6">

@@ -137,6 +137,28 @@ export const AVATAR_OPTIONS = [
   { id: "turtle", emoji: "🐢", label: "Kornjača" },
 ];
 
+export interface RewardDef {
+  id: string;
+  label: string;
+  emoji: string;
+  cost: number;
+}
+
+export const REWARDS: RewardDef[] = [
+  { id: "r01", label: "Slatkiš", emoji: "🍫", cost: 20 },
+  { id: "r02", label: "Kava po izboru", emoji: "☕", cost: 15 },
+  { id: "r03", label: "Šetnja u prirodi", emoji: "🌿", cost: 25 },
+  { id: "r04", label: "Glazbena večer", emoji: "🎵", cost: 35 },
+  { id: "r05", label: "Igranje igara", emoji: "🎮", cost: 40 },
+  { id: "r06", label: "Pogledaj seriju", emoji: "📺", cost: 40 },
+  { id: "r07", label: "Opuštajuća kupka", emoji: "🛁", cost: 30 },
+  { id: "r08", label: "Dulje spavanje", emoji: "🛌", cost: 50 },
+  { id: "r09", label: "Večer s filmom", emoji: "🎬", cost: 50 },
+  { id: "r10", label: "Omiljeni obrok", emoji: "🍕", cost: 60 },
+  { id: "r11", label: "Nova knjiga", emoji: "📚", cost: 70 },
+  { id: "r12", label: "Dan bez obaveza", emoji: "🧘", cost: 100 },
+];
+
 export const BG_PRESETS = [
   { id: "cream", label: "Krema", value: "#faf8f4" },
   { id: "sky", label: "Nebo", value: "#e0f2fe" },
