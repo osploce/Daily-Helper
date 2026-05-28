@@ -146,17 +146,27 @@ export interface RewardDef {
 
 export const REWARDS: RewardDef[] = [
   { id: "r01", label: "Slatkiš", emoji: "🍫", cost: 20 },
-  { id: "r02", label: "Kava po izboru", emoji: "☕", cost: 15 },
+  { id: "r02", label: "Piće", emoji: "☕", cost: 15 },
   { id: "r03", label: "Šetnja u prirodi", emoji: "🌿", cost: 25 },
   { id: "r04", label: "Glazbena večer", emoji: "🎵", cost: 35 },
   { id: "r05", label: "Igranje igara", emoji: "🎮", cost: 40 },
   { id: "r06", label: "Pogledaj seriju", emoji: "📺", cost: 40 },
   { id: "r07", label: "Opuštajuća kupka", emoji: "🛁", cost: 30 },
   { id: "r08", label: "Dulje spavanje", emoji: "🛌", cost: 50 },
-  { id: "r09", label: "Večer s filmom", emoji: "🎬", cost: 50 },
+  { id: "r09", label: "Filmska večer", emoji: "🎬", cost: 50 },
   { id: "r10", label: "Omiljeni obrok", emoji: "🍕", cost: 60 },
   { id: "r11", label: "Nova knjiga", emoji: "📚", cost: 70 },
   { id: "r12", label: "Dan bez obaveza", emoji: "🧘", cost: 100 },
+  { id: "r13", label: "Sladoled", emoji: "🍦", cost: 15 },
+  { id: "r14", label: "Jutarnji izlazak", emoji: "🌅", cost: 20 },
+  { id: "r15", label: "Društvena igra", emoji: "🎲", cost: 30 },
+  { id: "r16", label: "Vožnja bicikla", emoji: "🚴", cost: 35 },
+  { id: "r17", label: "Kreativno stvaranje", emoji: "🎨", cost: 35 },
+  { id: "r18", label: "Pečenje kolača", emoji: "🧁", cost: 45 },
+  { id: "r19", label: "Kupanje / plivanje", emoji: "🏊", cost: 45 },
+  { id: "r20", label: "Manikura / pedikura", emoji: "💅", cost: 50 },
+  { id: "r21", label: "Mali poklon sebi", emoji: "🎁", cost: 60 },
+  { id: "r22", label: "Shopping", emoji: "🛍️", cost: 80 },
 ];
 
 export const BG_PRESETS = [

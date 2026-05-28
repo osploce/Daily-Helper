@@ -187,8 +187,8 @@ export default function Stats() {
       <div className="bg-card border border-card-border rounded-2xl p-5 shadow-sm">
         <p className="text-sm font-bold text-muted-foreground mb-4">
           {view === "tjedan" && "Zadnjih 7 dana"}
-          {view === "mjesec" && monthLabel}
-          {view === "godina" && `Godina ${now.getFullYear()}`}
+          {view === "mjesec" && `${monthLabel}.`}
+          {view === "godina" && `Godina ${now.getFullYear()}.`}
         </p>
         {hasAnyData && currentBars.some((b) => b.value > 0) ? (
           <BarChart bars={currentBars} maxVal={Math.max(...currentBars.map((b) => b.value), 1)} />
