@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import {
   Star, CheckCircle2, Award, Trophy, Flame, Zap, Crown,
-  Heart, Users, Home, Brain, Activity, Gem, Lock
+  Heart, Users, Home, Brain, Activity, Gem, Lock, Briefcase
 } from "lucide-react";
 import { BADGES } from "@/lib/gameData";
 import { getStats } from "@/lib/gameStorage";
@@ -20,6 +20,7 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   brain: <Brain className="w-8 h-8" />,
   activity: <Activity className="w-8 h-8" />,
   gem: <Gem className="w-8 h-8" />,
+  briefcase: <Briefcase className="w-8 h-8" />,
 };
 
 const BADGE_COLORS = [
@@ -47,7 +48,7 @@ export default function Badges() {
       <div>
         <h2 className="text-2xl font-bold">Bedževi</h2>
         <p className="text-muted-foreground text-base mt-0.5">
-          {earned.length} od {BADGES.length} osvajeno
+          {earned.length} od {BADGES.length} osvojeno
         </p>
       </div>
 

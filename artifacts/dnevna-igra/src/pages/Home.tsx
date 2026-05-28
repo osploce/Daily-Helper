@@ -1,8 +1,16 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Flame, Star, TrendingUp, CheckCircle2 } from "lucide-react";
+import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Brain, Dumbbell } from "lucide-react";
 import { getPlayerName, getStats, getTodayProgress, getTodayCompleted } from "@/lib/gameStorage";
 import { getLevel, TASKS, CATEGORY_ICON_BG, CATEGORIES, Category } from "@/lib/gameData";
+
+const CATEGORY_ICONS: Record<string, React.ReactNode> = {
+  zdravlje: <HeartPulse className="w-5 h-5 text-white" />,
+  dom: <House className="w-5 h-5 text-white" />,
+  socijalno: <Users className="w-5 h-5 text-white" />,
+  um: <Brain className="w-5 h-5 text-white" />,
+  tijelo: <Dumbbell className="w-5 h-5 text-white" />,
+};
 
 const categoryList: Category[] = ["zdravlje", "dom", "socijalno", "um", "tijelo"];
 
@@ -28,7 +36,7 @@ export default function Home() {
     return "Dobro veče";
   };
 
-  const dateStr = new Date().toLocaleDateString("bs-BA", {
+  const dateStr = new Date().toLocaleDateString("hr-HR", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -46,7 +54,7 @@ export default function Home() {
         <h1 className="text-3xl font-bold mt-1">
           {greetings()}, {playerName}!
         </h1>
-        <p className="mt-1 opacity-80 text-base">Šta si sve dobro uradio/la danas?</p>
+        <p className="mt-1 opacity-80 text-base">Što si sve dobro uradio/la danas?</p>
 
         {/* Level + XP bar */}
         <div className="mt-4">
@@ -66,7 +74,7 @@ export default function Home() {
             />
           </div>
           <p className="text-xs mt-1 opacity-60">
-            {level.progress}% do sljedećeg nivoa
+            {level.progress}% do sljedeće razine
           </p>
         </div>
       </motion.div>
@@ -130,8 +138,8 @@ export default function Home() {
                 className="bg-card border border-card-border rounded-2xl p-4 flex items-center gap-4 shadow-sm"
                 data-testid={`category-card-${cat}`}
               >
-                <div className={`w-11 h-11 rounded-xl ${iconBg} flex items-center justify-center text-white font-bold text-lg shrink-0`}>
-                  {info.label[0]}
+                <div className={`w-11 h-11 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
+                  {CATEGORY_ICONS[cat]}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">

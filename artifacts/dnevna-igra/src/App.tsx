@@ -86,7 +86,7 @@ function WelcomeModal({ onDone }: { onDone: () => void }) {
               <div className="text-6xl">🌟</div>
               <h1 className="text-3xl font-bold">Dobrodošli u Dnevnu Igru!</h1>
               <p className="text-muted-foreground text-base leading-relaxed">
-                Svakodnevni zadaci postaju igra. Skupljajte bodove, osvajajte bedževe i napredujte nivo po nivo!
+                Svakodnevni zadaci postaju igra. Skupljajte bodove, osvajajte bedževe i napredujte razinu po razinu!
               </p>
               <button
                 data-testid="button-welcome-next"

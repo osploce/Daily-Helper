@@ -97,7 +97,7 @@ export default function Profile() {
         {/* XP bar */}
         <div className="w-full mt-5">
           <div className="flex justify-between text-sm font-semibold mb-1 text-muted-foreground">
-            <span>Nivo: {level.label}</span>
+            <span>Razina: {level.label}</span>
             <span>{stats.totalXp} XP</span>
           </div>
           <div className="h-4 rounded-full bg-muted overflow-hidden">
@@ -108,7 +108,7 @@ export default function Profile() {
               transition={{ duration: 0.8, ease: "easeOut" }}
             />
           </div>
-          <p className="text-xs mt-1 text-muted-foreground">{level.progress}% do sljedećeg nivoa</p>
+          <p className="text-xs mt-1 text-muted-foreground">{level.progress}% do sljedeće razine</p>
         </div>
       </motion.div>
 
