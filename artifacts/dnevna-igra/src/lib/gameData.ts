@@ -129,13 +129,13 @@ export const AVATAR_OPTIONS = [
   { id: "lion", emoji: "🦁" }, { id: "bee", emoji: "🐝" }, { id: "hibiscus", emoji: "🌺" },
   { id: "target", emoji: "🎯" }, { id: "fox", emoji: "🦊" }, { id: "owl", emoji: "🦉" },
   { id: "rainbow", emoji: "🌈" }, { id: "moon", emoji: "🌙" }, { id: "dragon", emoji: "🐉" },
-  { id: "rocket", emoji: "🚀" }, { id: "turtle", emoji: "🐢" }, { id: "phoenix", emoji: "🦜" },
+  { id: "rocket", emoji: "🚀" }, { id: "turtle", emoji: "🐢" }, { id: "parrot", emoji: "🦜" },
   { id: "wolf", emoji: "🐺" }, { id: "panda", emoji: "🐼" }, { id: "cat", emoji: "🐱" },
   { id: "dog", emoji: "🐶" }, { id: "horse", emoji: "🐴" }, { id: "unicorn", emoji: "🦄" },
   { id: "shark", emoji: "🦈" }, { id: "octopus", emoji: "🐙" }, { id: "crab", emoji: "🦀" },
   { id: "mushroom", emoji: "🍄" }, { id: "cactus", emoji: "🌵" }, { id: "snowflake", emoji: "❄️" },
   { id: "fire", emoji: "🔥" }, { id: "crystal", emoji: "💎" }, { id: "robot", emoji: "🤖" },
-  { id: "alien", emoji: "👽" }, { id: "ninja", emoji: "🥷" }, { id: "wizard", emoji: "🧙" },
+  { id: "alien", emoji: "👽" }, { id: "superhero", emoji: "🦸" }, { id: "wizard", emoji: "🧙" },
   { id: "crown", emoji: "👑" }, { id: "lightning", emoji: "⚡" }, { id: "comet", emoji: "☄️" },
 ];
 
@@ -149,9 +149,7 @@ export const BG_PRESETS = [
   { id: "slate", label: "Škriljevac", value: "#f1f5f9" },
   { id: "warm", label: "Topla", value: "#fffbeb" },
   { id: "mint", label: "Metvica", value: "#ecfdf5" },
-  { id: "lemon", label: "Limun", value: "#fefce8" },
-  { id: "lilac", label: "Jorgovana", value: "#faf5ff" },
-  { id: "blush", label: "Rumenilo", value: "#fdf2f8" },
+  { id: "indigo", label: "Indigo", value: "#eef2ff" },
 ];
 
 export const GRADIENT_PRESETS = [
@@ -165,8 +163,6 @@ export const GRADIENT_PRESETS = [
   { id: "g8", label: "Jutarnji list", value: "linear-gradient(135deg, #96fbc4 0%, #f9f586 100%)" },
   { id: "g9", label: "Noćno nebo", value: "linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%)" },
   { id: "g10", label: "Jagoda", value: "linear-gradient(135deg, #fc5c7d 0%, #6a3093 100%)" },
-  { id: "g11", label: "Mentol", value: "linear-gradient(135deg, #00b09b 0%, #96c93d 100%)" },
-  { id: "g12", label: "Magenta", value: "linear-gradient(135deg, #ee0979 0%, #ff6a00 100%)" },
 ];
 
 export const PATTERN_PRESETS = [
@@ -175,25 +171,50 @@ export const PATTERN_PRESETS = [
   { id: "p3", label: "Rešetka", value: "repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 18px), repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 18px) #f9f9f9" },
   { id: "p4", label: "Dijamanti", value: "repeating-linear-gradient(45deg, rgba(100,100,220,0.06) 0px, rgba(100,100,220,0.06) 1px, transparent 1px, transparent 10px), repeating-linear-gradient(-45deg, rgba(100,100,220,0.06) 0px, rgba(100,100,220,0.06) 1px, transparent 1px, transparent 10px) #f5f0ff" },
   { id: "p5", label: "Valovi", value: "repeating-linear-gradient(0deg, transparent, transparent 14px, rgba(0,100,180,0.06) 14px, rgba(0,100,180,0.06) 15px) #f0f8ff" },
+  { id: "p6", label: "Zvjezdice", value: "radial-gradient(circle at 1px 1px, rgba(0,0,0,0.15) 1px, transparent 0) 0 0 / 20px 20px, radial-gradient(circle at 11px 11px, rgba(0,0,0,0.07) 1px, transparent 0) 0 0 / 20px 20px #fff9f0" },
+  { id: "p7", label: "Karo", value: "repeating-linear-gradient(45deg, rgba(0,0,0,0.03) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.03) 75%, rgba(0,0,0,0.03)), repeating-linear-gradient(45deg, rgba(0,0,0,0.03) 25%, #fafafa 25%, #fafafa 75%, rgba(0,0,0,0.03) 75%, rgba(0,0,0,0.03)) 0 0 / 20px 20px" },
+  { id: "p8", label: "Horizontalne pruge", value: "repeating-linear-gradient(0deg, rgba(0,0,0,0.04) 0px, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 14px) #fff8f5" },
+  { id: "p9", label: "Dvostruke točke", value: "radial-gradient(circle at 10px 10px, rgba(180,100,180,0.1) 2px, transparent 2px) 0 0 / 20px 20px, radial-gradient(circle at 20px 20px, rgba(100,100,200,0.07) 1.5px, transparent 1.5px) 0 0 / 20px 20px #fdf9ff" },
+  { id: "p10", label: "Mreža", value: "linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px), linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px) 0 0 / 100px 100px, 0 0 / 50px 50px, 0 0 / 10px 10px, 0 0 / 10px 10px #f8f9fa" },
+];
+
+export const PROFILE_TEXT_COLORS = [
+  { id: "auto", label: "Automatski", value: "" },
+  { id: "white", label: "Bijela", value: "#ffffff", swatch: "#ffffff" },
+  { id: "dark", label: "Tamna", value: "#0d2b36", swatch: "#0d2b36" },
+  { id: "black", label: "Crna", value: "#111111", swatch: "#111111" },
+  { id: "amber", label: "Zlatna", value: "#d97706", swatch: "#d97706" },
+  { id: "blue", label: "Plava", value: "#1d4ed8", swatch: "#1d4ed8" },
+  { id: "green", label: "Zelena", value: "#065f46", swatch: "#065f46" },
+  { id: "purple", label: "Ljubičasta", value: "#6d28d9", swatch: "#6d28d9" },
+  { id: "rose", label: "Ružičasta", value: "#be123c", swatch: "#be123c" },
+  { id: "orange", label: "Narančasta", value: "#c2410c", swatch: "#c2410c" },
 ];
 
 export const THEME_FONTS = [
-  { id: "nunito", label: "Zaokružen", value: "'Nunito', sans-serif" },
-  { id: "quicksand", label: "Nježan", value: "'Quicksand', sans-serif" },
-  { id: "system", label: "Sistemski", value: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-  { id: "serif", label: "Klasičan", value: "Georgia, 'Times New Roman', serif" },
-  { id: "mono", label: "Tehničar", value: "'Courier New', Courier, monospace" },
+  { id: "nunito", label: "Nunito", value: "'Nunito', sans-serif" },
+  { id: "quicksand", label: "Quicksand", value: "'Quicksand', sans-serif" },
+  { id: "arial", label: "Arial", value: "Arial, Helvetica, sans-serif" },
+  { id: "verdana", label: "Verdana", value: "Verdana, Geneva, sans-serif" },
+  { id: "trebuchet", label: "Trebuchet MS", value: "'Trebuchet MS', sans-serif" },
+  { id: "tahoma", label: "Tahoma", value: "Tahoma, Geneva, sans-serif" },
+  { id: "georgia", label: "Georgia", value: "Georgia, 'Times New Roman', serif" },
+  { id: "palatino", label: "Palatino", value: "'Palatino Linotype', Palatino, serif" },
+  { id: "times", label: "Times New Roman", value: "'Times New Roman', Times, serif" },
+  { id: "courier", label: "Courier New", value: "'Courier New', Courier, monospace" },
 ];
 
 export const THEME_COLORS = [
-  { id: "amber", label: "Zlatna", swatch: "#f59e0b", primary: "42 100% 55%", foreground: "194 82% 16%" },
-  { id: "blue", label: "Plava", swatch: "#3b82f6", primary: "217 91% 60%", foreground: "0 0% 100%" },
-  { id: "emerald", label: "Zelena", swatch: "#10b981", primary: "160 84% 39%", foreground: "0 0% 100%" },
-  { id: "violet", label: "Ljubičasta", swatch: "#8b5cf6", primary: "263 70% 60%", foreground: "0 0% 100%" },
-  { id: "rose", label: "Ružičasta", swatch: "#f43f5e", primary: "347 77% 55%", foreground: "0 0% 100%" },
-  { id: "orange", label: "Narančasta", swatch: "#f97316", primary: "25 95% 53%", foreground: "0 0% 100%" },
-  { id: "teal", label: "Tirkizna", swatch: "#14b8a6", primary: "173 80% 40%", foreground: "0 0% 100%" },
-  { id: "indigo", label: "Indigo", swatch: "#6366f1", primary: "239 84% 67%", foreground: "0 0% 100%" },
+  { id: "amber", label: "Zlatna", swatch: "#f59e0b", primary: "42 100% 55%", foreground: "194 82% 16%", bg: "40 33% 97%", card: "0 0% 100%" },
+  { id: "ocean", label: "Oceanska", swatch: "#3b82f6", primary: "217 91% 60%", foreground: "0 0% 100%", bg: "210 40% 96%", card: "210 20% 99%" },
+  { id: "forest", label: "Šumska", swatch: "#10b981", primary: "160 84% 39%", foreground: "0 0% 100%", bg: "150 30% 96%", card: "150 15% 99%" },
+  { id: "lavender", label: "Lavanda", swatch: "#8b5cf6", primary: "263 70% 60%", foreground: "0 0% 100%", bg: "263 25% 97%", card: "0 0% 100%" },
+  { id: "coral", label: "Koraljina", swatch: "#f43f5e", primary: "347 77% 55%", foreground: "0 0% 100%", bg: "347 30% 97%", card: "0 0% 100%" },
+  { id: "orange", label: "Narančasta", swatch: "#f97316", primary: "25 95% 53%", foreground: "0 0% 100%", bg: "25 40% 97%", card: "0 0% 100%" },
+  { id: "teal", label: "Tirkizna", swatch: "#14b8a6", primary: "173 80% 40%", foreground: "0 0% 100%", bg: "173 25% 96%", card: "173 10% 99%" },
+  { id: "indigo", label: "Indigo", swatch: "#6366f1", primary: "239 84% 67%", foreground: "0 0% 100%", bg: "239 25% 97%", card: "0 0% 100%" },
+  { id: "ruby", label: "Rubin", swatch: "#dc2626", primary: "0 72% 51%", foreground: "0 0% 100%", bg: "0 25% 97%", card: "0 0% 100%" },
+  { id: "slate", label: "Neutralna", swatch: "#64748b", primary: "215 25% 35%", foreground: "0 0% 100%", bg: "215 15% 96%", card: "215 10% 99%" },
 ];
 
 export const CUSTOM_CAT_BG_OPTIONS = [
@@ -230,7 +251,7 @@ export interface RewardDef {
 
 export const REWARDS: RewardDef[] = [
   { id: "r01", label: "Slatkiš", emoji: "🍫", cost: 20 },
-  { id: "r02", label: "Piće", emoji: "☕", cost: 15 },
+  { id: "r02", label: "Piće", emoji: "🥤", cost: 15 },
   { id: "r03", label: "Šetnja u prirodi", emoji: "🌿", cost: 25 },
   { id: "r04", label: "Glazbena večer", emoji: "🎵", cost: 35 },
   { id: "r05", label: "Igranje igara", emoji: "🎮", cost: 40 },
@@ -248,7 +269,6 @@ export const REWARDS: RewardDef[] = [
   { id: "r17", label: "Kreativno stvaranje", emoji: "🎨", cost: 35 },
   { id: "r18", label: "Pečenje kolača", emoji: "🧁", cost: 45 },
   { id: "r19", label: "Kupanje / plivanje", emoji: "🏊", cost: 45 },
-  { id: "r20", label: "Manikura / pedikura", emoji: "💅", cost: 50 },
   { id: "r21", label: "Mali poklon sebi", emoji: "🎁", cost: 60 },
   { id: "r22", label: "Shopping", emoji: "🛍️", cost: 80 },
 ];

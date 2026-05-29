@@ -1,13 +1,17 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Palette, ChevronDown, ChevronUp, Type } from "lucide-react";
+import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Palette, ChevronDown, ChevronUp, Type, Droplets } from "lucide-react";
 import {
   getPlayerName, setPlayerName, getStats, getTodayProgress, getTodayCompleted, getEffectiveTasks,
   getAvatar, setAvatar, getCustomAvatarImg, setCustomAvatarImg, getProfileBackground, setProfileBackground,
-  getAppTheme, setAppTheme, getCurrentUser, updateUserAccount,
+  getProfileTextColor, setProfileTextColor, getAppTheme, setAppTheme, getCurrentUser, updateUserAccount,
 } from "@/lib/gameStorage";
-import { getLevel, CATEGORY_ICON_BG, CATEGORIES, Category, AVATAR_OPTIONS, BG_PRESETS, GRADIENT_PRESETS, PATTERN_PRESETS, THEME_FONTS, THEME_COLORS } from "@/lib/gameData";
-import { applyTheme, UserSwitcherModal } from "@/App";
+import {
+  getLevel, CATEGORY_ICON_BG, CATEGORIES, Category, AVATAR_OPTIONS,
+  BG_PRESETS, GRADIENT_PRESETS, PATTERN_PRESETS, PROFILE_TEXT_COLORS, THEME_FONTS, THEME_COLORS,
+} from "@/lib/gameData";
+import { applyTheme } from "@/lib/theme";
+import { UserSwitcherModal } from "@/App";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   zdravlje: <HeartPulse className="w-5 h-5 text-white" />,
@@ -19,6 +23,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 
 const categoryList: Category[] = ["zdravlje", "dom", "socijalno", "um", "tijelo"];
 type BgTab = "boja" | "prijelaz" | "uzorak" | "slika";
+type EditTab = "profil" | "izgled" | "tema";
 
 export default function Home() {
   const [playerName, setNameState] = useState(() => getPlayerName() ?? "");
@@ -27,22 +32,30 @@ export default function Home() {
   const [avatar, setAvatarState] = useState(getAvatar);
   const [customImg, setCustomImg] = useState(getCustomAvatarImg);
   const [bg, setBgState] = useState(getProfileBackground);
+  const [profileTextColor, setProfileTextColorState] = useState(getProfileTextColor);
   const [theme, setThemeState] = useState(getAppTheme);
   const [editingProfile, setEditingProfile] = useState(false);
+  const [editTab, setEditTab] = useState<EditTab>("profil");
   const [editName, setEditName] = useState("");
   const [bgTab, setBgTab] = useState<BgTab>("boja");
-  const [showBgPicker, setShowBgPicker] = useState(false);
-  const [showThemePicker, setShowThemePicker] = useState(false);
   const [showUserSwitcher, setShowUserSwitcher] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bgFileRef = useRef<HTMLInputElement>(null);
+  const editPanelRef = useRef<HTMLDivElement>(null);
+  const currentUser = getCurrentUser();
 
   const level = getLevel(stats.totalXp);
   const todayCompleted = getTodayCompleted();
-  const currentUser = getCurrentUser();
 
   const rawDate = new Date().toLocaleDateString("hr-HR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const dateStr = rawDate.endsWith(".") ? rawDate : rawDate + ".";
+
+  // Scroll to top when edit panel opens
+  useEffect(() => {
+    if (editingProfile) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [editingProfile]);
 
   function saveProfile() {
     const trimmed = editName.trim();
@@ -89,6 +102,11 @@ export default function Home() {
     setProfileBackground(newBg);
   }
 
+  function changeTextColor(value: string) {
+    setProfileTextColorState(value);
+    setProfileTextColor(value);
+  }
+
   function changeTheme(updates: Partial<typeof theme>) {
     const newTheme = { ...theme, ...updates };
     setThemeState(newTheme);
@@ -108,6 +126,8 @@ export default function Home() {
       : bg.type === "gradient" || bg.type === "pattern"
       ? { background: bg.value }
       : { backgroundColor: bg.value };
+
+  const textColorStyle: React.CSSProperties = profileTextColor ? { color: profileTextColor } : {};
 
   function renderAvatar() {
     const selectedAvatar = AVATAR_OPTIONS.find((a) => a.id === avatar) ?? AVATAR_OPTIONS[0];
@@ -129,6 +149,7 @@ export default function Home() {
               setAvatarState(getAvatar());
               setCustomImg(getCustomAvatarImg());
               setBgState(getProfileBackground());
+              setProfileTextColorState(getProfileTextColor());
               setThemeState(getAppTheme());
               setStats(getStats());
               setProgress(getTodayProgress());
@@ -139,8 +160,8 @@ export default function Home() {
 
       {/* ── PROFILE CARD ── */}
       <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl shadow-md overflow-hidden">
-        <div className="rounded-3xl overflow-hidden" style={bgStyle}>
-          <div className="bg-gradient-to-br from-black/10 via-transparent to-white/10 p-5">
+        <div className="rounded-t-3xl overflow-hidden" style={bgStyle}>
+          <div className="bg-gradient-to-br from-black/10 via-transparent to-white/10 p-5" style={textColorStyle}>
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs font-semibold uppercase tracking-wide opacity-60">{dateStr}</p>
               <button onClick={() => setShowUserSwitcher(true)} className="w-8 h-8 rounded-xl bg-white/30 flex items-center justify-center hover:bg-white/50 transition" title="Promijeni korisnika">
@@ -158,7 +179,7 @@ export default function Home() {
               </div>
               <div className="flex-1 min-w-0">
                 <h1 className="text-2xl font-bold leading-tight">Pozdrav, {playerName}!</h1>
-                <p className="text-sm opacity-70 font-semibold">{level.label}</p>
+                <p className="text-sm font-semibold opacity-70">{level.label}</p>
                 <div className="mt-2">
                   <div className="flex justify-between text-xs font-semibold opacity-60 mb-1">
                     <span>{stats.totalXp} bodova</span>
@@ -172,7 +193,7 @@ export default function Home() {
             </div>
 
             <button data-testid="button-toggle-edit-profile"
-              onClick={() => { setEditingProfile((v) => !v); setEditName(playerName); setShowBgPicker(false); setShowThemePicker(false); }}
+              onClick={() => { setEditingProfile((v) => !v); setEditName(playerName); }}
               className="mt-3 w-full flex items-center justify-center gap-1.5 text-sm font-bold opacity-70 hover:opacity-100 transition">
               {editingProfile ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               {editingProfile ? "Zatvori" : "Uredi profil"}
@@ -183,47 +204,58 @@ export default function Home() {
         {/* ── EDIT PANEL ── */}
         <AnimatePresence>
           {editingProfile && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden bg-white/90 backdrop-blur-sm border-t border-card-border">
-              <div className="p-4 space-y-5">
-                {/* Name */}
-                <div>
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5">Ime / nadimak</p>
-                  <div className="flex gap-2">
-                    <input data-testid="input-edit-name"
-                      className="flex-1 border border-input rounded-xl px-3 py-2 text-base font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                      value={editName} onChange={(e) => setEditName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveProfile()} placeholder="Tvoje ime..." />
-                    <button data-testid="button-save-profile" onClick={saveProfile}
-                      className="bg-primary text-primary-foreground font-bold px-4 py-2 rounded-xl hover:opacity-90 transition text-sm">
-                      Sačuvaj
-                    </button>
-                  </div>
-                </div>
-
-                {/* Avatar */}
-                <div>
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5">Avatar</p>
-                  <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
-                    {AVATAR_OPTIONS.map((opt) => (
-                      <button key={opt.id} data-testid={`avatar-option-${opt.id}`} onClick={() => selectAvatar(opt.id)}
-                        className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${avatar === opt.id ? "border-primary scale-110 bg-primary/10" : "border-transparent hover:border-muted"}`}>
-                        {opt.emoji}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Background */}
-                <div>
-                  <button onClick={() => { setShowBgPicker((v) => !v); setShowThemePicker(false); }}
-                    className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-wide">
-                    <Palette className="w-4 h-4 text-purple-500" />
-                    Pozadina profila
-                    {showBgPicker ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <motion.div ref={editPanelRef} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden bg-card border-x border-b border-card-border rounded-b-3xl">
+              {/* Tabs */}
+              <div className="flex border-b border-card-border">
+                {([["profil", "👤 Profil"], ["izgled", "🎨 Izgled"], ["tema", "🖌️ Tema"]] as [EditTab, string][]).map(([tab, label]) => (
+                  <button key={tab} onClick={() => setEditTab(tab)}
+                    className={`flex-1 py-3 text-sm font-bold transition-all ${editTab === tab ? "text-primary border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                    {label}
                   </button>
-                  {showBgPicker && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 space-y-3">
-                      {/* Tabs */}
-                      <div className="flex rounded-xl overflow-hidden border border-input text-xs font-bold">
+                ))}
+              </div>
+
+              <div className="p-4 space-y-5">
+                {/* ── TAB: PROFIL ── */}
+                {editTab === "profil" && (
+                  <>
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5">Ime / nadimak</p>
+                      <div className="flex gap-2">
+                        <input data-testid="input-edit-name"
+                          className="flex-1 border border-input rounded-xl px-3 py-2 text-base font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                          value={editName} onChange={(e) => setEditName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveProfile()} placeholder="Tvoje ime..." />
+                        <button data-testid="button-save-profile" onClick={saveProfile}
+                          className="bg-primary text-primary-foreground font-bold px-4 py-2 rounded-xl hover:opacity-90 transition text-sm">
+                          Sačuvaj
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5">Avatar</p>
+                      <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                        {AVATAR_OPTIONS.map((opt) => (
+                          <button key={opt.id} data-testid={`avatar-option-${opt.id}`} onClick={() => selectAvatar(opt.id)}
+                            className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${avatar === opt.id ? "border-primary scale-110 bg-primary/10" : "border-transparent hover:border-muted"}`}>
+                            {opt.emoji}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* ── TAB: IZGLED (pozadina + boja teksta) ── */}
+                {editTab === "izgled" && (
+                  <>
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Palette className="w-4 h-4 text-purple-500" />
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Pozadina profila</p>
+                      </div>
+                      {/* BG tabs */}
+                      <div className="flex rounded-xl overflow-hidden border border-input text-xs font-bold mb-3">
                         {(["boja", "prijelaz", "uzorak", "slika"] as BgTab[]).map((tab) => (
                           <button key={tab} onClick={() => setBgTab(tab)}
                             className={`flex-1 py-2 capitalize transition-all ${bgTab === tab ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted/20"}`}>
@@ -243,20 +275,20 @@ export default function Home() {
                       )}
 
                       {bgTab === "prijelaz" && (
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-4 gap-2">
                           {GRADIENT_PRESETS.map((g) => (
                             <button key={g.id} title={g.label} onClick={() => selectBg("gradient", g.value)}
-                              className={`h-12 rounded-xl border-2 transition-all ${bg.type === "gradient" && bg.value === g.value ? "border-primary scale-105 shadow-md" : "border-transparent hover:border-muted-foreground"}`}
+                              className={`h-11 rounded-xl border-2 transition-all ${bg.type === "gradient" && bg.value === g.value ? "border-primary scale-105 shadow-md" : "border-transparent hover:border-muted-foreground"}`}
                               style={{ background: g.value }} />
                           ))}
                         </div>
                       )}
 
                       {bgTab === "uzorak" && (
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 gap-2">
                           {PATTERN_PRESETS.map((p) => (
                             <button key={p.id} onClick={() => selectBg("pattern", p.value)}
-                              className={`h-14 rounded-xl border-2 transition-all flex items-center justify-center text-xs font-bold text-muted-foreground ${bg.type === "pattern" && bg.value === p.value ? "border-primary scale-105 shadow-md" : "border-card-border hover:border-muted-foreground"}`}
+                              className={`h-12 rounded-xl border-2 transition-all flex items-center justify-center text-[11px] font-bold text-muted-foreground ${bg.type === "pattern" && bg.value === p.value ? "border-primary scale-105 shadow-md" : "border-card-border hover:border-muted-foreground"}`}
                               style={{ background: p.value }}>
                               {p.label}
                             </button>
@@ -278,47 +310,63 @@ export default function Home() {
                           )}
                         </div>
                       )}
-                    </motion.div>
-                  )}
-                </div>
+                    </div>
 
-                {/* Theme */}
-                <div>
-                  <button onClick={() => { setShowThemePicker((v) => !v); setShowBgPicker(false); }}
-                    className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-wide">
-                    <Type className="w-4 h-4 text-blue-500" />
-                    Font i boje aplikacije
-                    {showThemePicker ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
-                  {showThemePicker && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 space-y-4">
-                      {/* Color accent */}
-                      <div>
-                        <p className="text-xs font-semibold text-muted-foreground mb-2">Naglasna boja</p>
-                        <div className="flex flex-wrap gap-2">
-                          {THEME_COLORS.map((c) => (
-                            <button key={c.id} title={c.label} onClick={() => changeTheme({ colorId: c.id })}
-                              className={`w-9 h-9 rounded-xl border-2 transition-all ${theme.colorId === c.id ? "border-foreground scale-110 shadow-md" : "border-transparent hover:border-muted-foreground"}`}
-                              style={{ backgroundColor: c.swatch }} />
-                          ))}
-                        </div>
+                    {/* Profile text color */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Droplets className="w-4 h-4 text-blue-500" />
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Boja teksta na profilu</p>
                       </div>
-                      {/* Font */}
-                      <div>
-                        <p className="text-xs font-semibold text-muted-foreground mb-2">Font</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {THEME_FONTS.map((f) => (
-                            <button key={f.id} onClick={() => changeTheme({ fontId: f.id })}
-                              className={`py-2 px-3 rounded-xl border-2 text-sm font-bold transition-all text-left ${theme.fontId === f.id ? "border-primary bg-primary/10" : "border-card-border hover:border-muted-foreground"}`}
-                              style={{ fontFamily: f.value }}>
-                              {f.label}
-                            </button>
-                          ))}
-                        </div>
+                      <div className="flex flex-wrap gap-2">
+                        {PROFILE_TEXT_COLORS.map((tc) => (
+                          <button key={tc.id} title={tc.label} onClick={() => changeTextColor(tc.value)}
+                            className={`transition-all rounded-xl border-2 ${profileTextColor === tc.value ? "border-primary scale-110 shadow-md" : "border-card-border hover:border-muted-foreground"} ${tc.id === "auto" ? "px-3 py-1.5 text-xs font-bold text-muted-foreground bg-muted" : "w-9 h-9"}`}
+                            style={tc.swatch ? { backgroundColor: tc.swatch } : undefined}>
+                            {tc.id === "auto" ? "Auto" : ""}
+                          </button>
+                        ))}
                       </div>
-                    </motion.div>
-                  )}
-                </div>
+                    </div>
+                  </>
+                )}
+
+                {/* ── TAB: TEMA ── */}
+                {editTab === "tema" && (
+                  <>
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Palette className="w-4 h-4 text-indigo-500" />
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Tema aplikacije</p>
+                      </div>
+                      <div className="grid grid-cols-5 gap-2">
+                        {THEME_COLORS.map((c) => (
+                          <button key={c.id} title={c.label} onClick={() => changeTheme({ colorId: c.id })}
+                            className={`flex flex-col items-center gap-1 p-2 rounded-xl border-2 transition-all ${theme.colorId === c.id ? "border-foreground scale-105 shadow-md" : "border-card-border hover:border-muted-foreground"}`}>
+                            <div className="w-7 h-7 rounded-full shadow-sm" style={{ backgroundColor: c.swatch }} />
+                            <span className="text-[9px] font-bold text-muted-foreground leading-tight text-center">{c.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Type className="w-4 h-4 text-blue-500" />
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Font</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {THEME_FONTS.map((f) => (
+                          <button key={f.id} onClick={() => changeTheme({ fontId: f.id })}
+                            className={`py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition-all text-left ${theme.fontId === f.id ? "border-primary bg-primary/10" : "border-card-border hover:border-muted-foreground"}`}
+                            style={{ fontFamily: f.value }}>
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </motion.div>
           )}

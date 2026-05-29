@@ -3,13 +3,14 @@ import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home as HomeIcon, ListChecks, BarChart3, Award, Gift, Eye, EyeOff, Plus, LogOut, Users } from "lucide-react";
+import { Home as HomeIcon, ListChecks, BarChart3, Award, Gift, Eye, EyeOff, Plus, Users } from "lucide-react";
 import {
   getPlayerName, setPlayerName, getAvatar, setAvatar,
-  getCurrentUser, listUsers, addUser, loginAsUser, logoutUser, migrateExistingUser,
+  getCurrentUser, listUsers, addUser, loginAsUser, migrateExistingUser,
   getAppTheme, UserAccount,
 } from "@/lib/gameStorage";
-import { AVATAR_OPTIONS, THEME_COLORS, THEME_FONTS } from "@/lib/gameData";
+import { AVATAR_OPTIONS } from "@/lib/gameData";
+import { applyTheme } from "@/lib/theme";
 import Home from "@/pages/Home";
 import Tasks from "@/pages/Tasks";
 import Stats from "@/pages/Stats";
@@ -27,22 +28,6 @@ const NAV = [
   { path: "/nagrade", label: "Nagrade", icon: Gift },
 ];
 
-// ── Theme application ─────────────────────────────────────────────────────────
-export function applyTheme(theme: { fontId: string; colorId: string }) {
-  const color = THEME_COLORS.find((c) => c.id === theme.colorId) ?? THEME_COLORS[0];
-  const font = THEME_FONTS.find((f) => f.id === theme.fontId) ?? THEME_FONTS[0];
-  const root = document.documentElement;
-  root.style.setProperty("--primary", color.primary);
-  root.style.setProperty("--primary-foreground", color.foreground);
-  root.style.setProperty("--ring", color.primary);
-  root.style.setProperty("--sidebar-primary", color.primary);
-  root.style.setProperty("--sidebar-primary-foreground", color.foreground);
-  root.style.setProperty("--app-font-sans", font.value);
-  let el = document.getElementById("theme-heading-override");
-  if (!el) { el = document.createElement("style"); el.id = "theme-heading-override"; document.head.appendChild(el); }
-  el.textContent = `h1,h2,h3,h4,h5,h6{font-family:${font.value}!important;}body{font-family:${font.value}!important;}`;
-}
-
 // ── NavBar ────────────────────────────────────────────────────────────────────
 function NavBar() {
   const [location, setLocation] = useLocation();
@@ -53,12 +38,9 @@ function NavBar() {
           const active = location === item.path;
           const Icon = item.icon;
           return (
-            <button
-              key={item.path}
-              data-testid={`nav-${item.label.toLowerCase()}`}
+            <button key={item.path} data-testid={`nav-${item.label.toLowerCase()}`}
               onClick={() => setLocation(item.path)}
-              className={`flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-all ${active ? "text-primary" : "text-muted-foreground"}`}
-            >
+              className={`flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-all ${active ? "text-primary" : "text-muted-foreground"}`}>
               <motion.div animate={{ scale: active ? 1.15 : 1 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
                 <Icon className="w-5 h-5" strokeWidth={active ? 2.5 : 1.8} />
               </motion.div>
@@ -82,7 +64,7 @@ function WelcomeFlow({ onDone }: { onDone: () => void }) {
   function handleStart() {
     const trimmed = name.trim();
     if (!trimmed) return;
-    const user = addUser(trimmed, password, selectedAvatar);
+    addUser(trimmed, password, selectedAvatar);
     setPlayerName(trimmed);
     setAvatar(selectedAvatar);
     applyTheme(getAppTheme());
@@ -99,7 +81,8 @@ function WelcomeFlow({ onDone }: { onDone: () => void }) {
               <div className="text-6xl">🌟</div>
               <h1 className="text-3xl font-bold">Dobrodošli u Daily Helper!</h1>
               <p className="text-muted-foreground text-base leading-relaxed">Svakodnevni zadaci postaju igra. Skupljajte bodove, osvajajte bedževe i napredujte razinu po razinu!</p>
-              <button data-testid="button-welcome-next" onClick={() => setStep(1)} className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl text-lg hover:opacity-90 active:scale-95 transition-all shadow-md">
+              <button data-testid="button-welcome-next" onClick={() => setStep(1)}
+                className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl text-lg hover:opacity-90 active:scale-95 transition-all shadow-md">
                 Počnimo!
               </button>
             </motion.div>
@@ -114,7 +97,8 @@ function WelcomeFlow({ onDone }: { onDone: () => void }) {
               <div className="relative">
                 <input
                   className="w-full border border-input rounded-xl px-4 py-3 text-base font-semibold text-center bg-background focus:outline-none focus:ring-2 focus:ring-primary pr-12"
-                  placeholder="Lozinka (nije obavezno)" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Lozinka (nije obavezno)" type={showPw ? "text" : "password"} value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && name.trim() && setStep(2)} />
                 <button onClick={() => setShowPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                   {showPw ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -157,7 +141,6 @@ function LoginScreen({ onLoggedIn, onNewUser }: { onLoggedIn: () => void; onNewU
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
-
   const selectedUser = users.find((u) => u.id === selectedUserId);
 
   function handleLogin() {
@@ -177,7 +160,6 @@ function LoginScreen({ onLoggedIn, onNewUser }: { onLoggedIn: () => void; onNewU
           <h2 className="text-2xl font-bold">Dobro došao/la natrag!</h2>
           <p className="text-muted-foreground text-sm">Odaberi korisnika</p>
         </div>
-
         <div className="space-y-2">
           {users.map((u) => {
             const avo = AVATAR_OPTIONS.find((a) => a.id === u.avatarId) ?? AVATAR_OPTIONS[0];
@@ -192,7 +174,6 @@ function LoginScreen({ onLoggedIn, onNewUser }: { onLoggedIn: () => void; onNewU
             );
           })}
         </div>
-
         {selectedUser && selectedUser.password && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
             <div className="relative">
@@ -207,14 +188,12 @@ function LoginScreen({ onLoggedIn, onNewUser }: { onLoggedIn: () => void; onNewU
             {error && <p className="text-rose-500 text-sm font-semibold">{error}</p>}
           </motion.div>
         )}
-
         {selectedUserId && (
           <button onClick={handleLogin}
             className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl text-base hover:opacity-90 active:scale-95 transition-all shadow-md">
             Prijavi se
           </button>
         )}
-
         <button onClick={onNewUser}
           className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-muted py-2.5 rounded-2xl text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition">
           <Plus className="w-4 h-4" />
@@ -225,7 +204,7 @@ function LoginScreen({ onLoggedIn, onNewUser }: { onLoggedIn: () => void; onNewU
   );
 }
 
-// ── User switcher modal (exported so Home can use it) ─────────────────────────
+// ── User switcher modal ───────────────────────────────────────────────────────
 export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; onSwitch: () => void }) {
   const users = listUsers();
   const current = getCurrentUser();
@@ -237,7 +216,6 @@ export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; 
   const [newName, setNewName] = useState("");
   const [newPw, setNewPw] = useState("");
   const [newAvatar, setNewAvatar] = useState("star");
-
   const selectedUser = users.find((u) => u.id === selectedUserId);
 
   function handleSwitch() {
@@ -260,13 +238,12 @@ export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-end" onClick={onClose}>
       <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
-        className="bg-card rounded-t-3xl w-full max-w-lg mx-auto p-6 space-y-4"
+        className="bg-card rounded-t-3xl w-full max-w-lg mx-auto p-6 space-y-4 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold">Korisnici</h3>
           <button onClick={onClose} className="text-muted-foreground font-bold text-lg">✕</button>
         </div>
-
         {!addingNew ? (
           <>
             <div className="space-y-2">
@@ -285,7 +262,6 @@ export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; 
                 );
               })}
             </div>
-
             {selectedUser && !selectedUser.password && selectedUser.id !== current?.id && (
               <button onClick={handleSwitch} className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl hover:opacity-90 transition">
                 Prebaci se na {selectedUser.name}
@@ -308,7 +284,6 @@ export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; 
                 </button>
               </div>
             )}
-
             <button onClick={() => setAddingNew(true)}
               className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-muted py-2.5 rounded-2xl text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition">
               <Plus className="w-4 h-4" />
@@ -328,7 +303,7 @@ export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; 
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {AVATAR_OPTIONS.slice(0, 20).map((opt) => (
+              {AVATAR_OPTIONS.slice(0, 21).map((opt) => (
                 <button key={opt.id} onClick={() => setNewAvatar(opt.id)}
                   className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${newAvatar === opt.id ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
                   {opt.emoji}
@@ -359,7 +334,6 @@ function AppContent() {
   const [location] = useLocation();
 
   useEffect(() => {
-    // Try to migrate existing (pre-multiuser) data
     migrateExistingUser();
     const user = getCurrentUser();
     if (user) {
@@ -373,19 +347,8 @@ function AppContent() {
   }, []);
 
   if (appState === "checking") return null;
-
-  if (appState === "signup") {
-    return <WelcomeFlow onDone={() => setAppState("app")} />;
-  }
-
-  if (appState === "login") {
-    return (
-      <LoginScreen
-        onLoggedIn={() => setAppState("app")}
-        onNewUser={() => setAppState("signup")}
-      />
-    );
-  }
+  if (appState === "signup") return <WelcomeFlow onDone={() => setAppState("app")} />;
+  if (appState === "login") return <LoginScreen onLoggedIn={() => setAppState("app")} onNewUser={() => setAppState("signup")} />;
 
   return (
     <>

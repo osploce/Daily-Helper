@@ -26,14 +26,12 @@ function saveAccountsStore(store: AccountsStore) {
   localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(store));
 }
 
-/** Returns storage key prefix for current user. "default" maps to original key scheme (backward compat). */
 function pfx(): string {
   const uid = getAccountsStore().currentUserId;
   if (!uid || uid === "default") return "dnevna_igra";
   return `dnevna_igra_${uid}`;
 }
 
-/** Namespaced storage key */
 function sk(k: string): string { return `${pfx()}_${k}`; }
 
 export function listUsers(): UserAccount[] { return getAccountsStore().users; }
@@ -44,7 +42,6 @@ export function getCurrentUser(): UserAccount | null {
   return store.users.find((u) => u.id === store.currentUserId) ?? null;
 }
 
-/** Migrate existing pre-multiuser data into a "default" account */
 export function migrateExistingUser(): boolean {
   const store = getAccountsStore();
   if (store.users.length > 0) return false;
@@ -57,7 +54,6 @@ export function migrateExistingUser(): boolean {
   return true;
 }
 
-/** Add a new user account and set as current. */
 export function addUser(name: string, password: string, avatarId: string): UserAccount {
   const store = getAccountsStore();
   const isFirst = store.users.length === 0;
@@ -69,7 +65,6 @@ export function addUser(name: string, password: string, avatarId: string): UserA
   return user;
 }
 
-/** Login as existing user. Returns false if password wrong. */
 export function loginAsUser(userId: string, password: string): boolean {
   const store = getAccountsStore();
   const user = store.users.find((u) => u.id === userId);
@@ -125,6 +120,13 @@ export function getProfileBackground(): ProfileBackground {
 }
 export function setProfileBackground(bg: ProfileBackground) {
   localStorage.setItem(sk("profile_bg"), JSON.stringify(bg));
+}
+
+export function getProfileTextColor(): string {
+  return localStorage.getItem(sk("profile_text_color")) ?? "";
+}
+export function setProfileTextColor(color: string) {
+  localStorage.setItem(sk("profile_text_color"), color);
 }
 
 // ── THEME ─────────────────────────────────────────────────────────────────────
@@ -402,6 +404,42 @@ export function editReward(rewardId: string, changes: { label?: string; emoji?: 
   saveRewardOverrides(o);
 }
 
+// ── REDEMPTION HISTORY ────────────────────────────────────────────────────────
+
+export interface RedemptionRecord {
+  id: string;
+  rewardId: string;
+  rewardLabel: string;
+  rewardEmoji: string;
+  date: string;          // "DD.MM.YYYY"
+  isoDate: string;       // "YYYY-MM-DD" for sorting
+  timestamp: number;
+}
+
+export function getRedemptionHistory(): RedemptionRecord[] {
+  const raw = localStorage.getItem(sk("redemptions"));
+  if (raw) { try { return JSON.parse(raw) as RedemptionRecord[]; } catch { /* ignore */ } }
+  return [];
+}
+
+function addRedemptionRecord(reward: RewardDef) {
+  const now = new Date();
+  const isoDate = now.toISOString().slice(0, 10);
+  const date = now.toLocaleDateString("hr-HR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const record: RedemptionRecord = {
+    id: `red_${Date.now()}`,
+    rewardId: reward.id,
+    rewardLabel: reward.label,
+    rewardEmoji: reward.emoji,
+    date,
+    isoDate,
+    timestamp: Date.now(),
+  };
+  const history = getRedemptionHistory();
+  history.push(record);
+  localStorage.setItem(sk("redemptions"), JSON.stringify(history));
+}
+
 export function redeemReward(rewardId: string): { success: boolean; message: string } {
   const rewards = getEffectiveRewards();
   const reward = rewards.find((r) => r.id === rewardId);
@@ -410,5 +448,6 @@ export function redeemReward(rewardId: string): { success: boolean; message: str
   if (stats.totalXp < reward.cost) return { success: false, message: `Trebate još ${reward.cost - stats.totalXp} bodova.` };
   stats.totalXp -= reward.cost;
   saveStats(stats);
+  addRedemptionRecord(reward);
   return { success: true, message: `Uživajte u: ${reward.emoji} ${reward.label}!` };
 }
