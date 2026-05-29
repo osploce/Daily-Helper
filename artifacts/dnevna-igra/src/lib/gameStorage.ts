@@ -1,4 +1,159 @@
-import { GameStats, TASKS, CATEGORY_BONUS_XP, BADGES, TaskDef, REWARDS, RewardDef, CustomCategoryDef } from "./gameData";
+import { GameStats, TASKS, CATEGORY_BONUS_XP, BADGES, TaskDef, REWARDS, RewardDef, CustomCategoryDef, AppTheme } from "./gameData";
+
+// ── USER ACCOUNTS ─────────────────────────────────────────────────────────────
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  password: string;
+  avatarId: string;
+}
+
+interface AccountsStore {
+  users: UserAccount[];
+  currentUserId: string | null;
+}
+
+const ACCOUNTS_KEY = "dnevna_igra_accounts";
+
+function getAccountsStore(): AccountsStore {
+  const raw = localStorage.getItem(ACCOUNTS_KEY);
+  if (raw) { try { return JSON.parse(raw) as AccountsStore; } catch { /* ignore */ } }
+  return { users: [], currentUserId: null };
+}
+
+function saveAccountsStore(store: AccountsStore) {
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(store));
+}
+
+/** Returns storage key prefix for current user. "default" maps to original key scheme (backward compat). */
+function pfx(): string {
+  const uid = getAccountsStore().currentUserId;
+  if (!uid || uid === "default") return "dnevna_igra";
+  return `dnevna_igra_${uid}`;
+}
+
+/** Namespaced storage key */
+function sk(k: string): string { return `${pfx()}_${k}`; }
+
+export function listUsers(): UserAccount[] { return getAccountsStore().users; }
+
+export function getCurrentUser(): UserAccount | null {
+  const store = getAccountsStore();
+  if (!store.currentUserId) return null;
+  return store.users.find((u) => u.id === store.currentUserId) ?? null;
+}
+
+/** Migrate existing pre-multiuser data into a "default" account */
+export function migrateExistingUser(): boolean {
+  const store = getAccountsStore();
+  if (store.users.length > 0) return false;
+  const existingName = localStorage.getItem("dnevna_igra_name");
+  if (!existingName) return false;
+  const user: UserAccount = { id: "default", name: existingName, password: "", avatarId: localStorage.getItem("dnevna_igra_avatar") ?? "sun" };
+  store.users = [user];
+  store.currentUserId = "default";
+  saveAccountsStore(store);
+  return true;
+}
+
+/** Add a new user account and set as current. */
+export function addUser(name: string, password: string, avatarId: string): UserAccount {
+  const store = getAccountsStore();
+  const isFirst = store.users.length === 0;
+  const id = isFirst ? "default" : `u${Date.now()}`;
+  const user: UserAccount = { id, name, password, avatarId };
+  store.users.push(user);
+  store.currentUserId = id;
+  saveAccountsStore(store);
+  return user;
+}
+
+/** Login as existing user. Returns false if password wrong. */
+export function loginAsUser(userId: string, password: string): boolean {
+  const store = getAccountsStore();
+  const user = store.users.find((u) => u.id === userId);
+  if (!user) return false;
+  if (user.password && user.password !== password) return false;
+  store.currentUserId = userId;
+  saveAccountsStore(store);
+  return true;
+}
+
+export function logoutUser() {
+  const store = getAccountsStore();
+  store.currentUserId = null;
+  saveAccountsStore(store);
+}
+
+export function updateUserAccount(userId: string, changes: Partial<Pick<UserAccount, "name" | "password" | "avatarId">>) {
+  const store = getAccountsStore();
+  const user = store.users.find((u) => u.id === userId);
+  if (user) Object.assign(user, changes);
+  saveAccountsStore(store);
+}
+
+export function deleteUser(userId: string) {
+  const store = getAccountsStore();
+  store.users = store.users.filter((u) => u.id !== userId);
+  if (store.currentUserId === userId) {
+    store.currentUserId = store.users[0]?.id ?? null;
+  }
+  saveAccountsStore(store);
+}
+
+// ── PROFILE ───────────────────────────────────────────────────────────────────
+
+export interface ProfileBackground {
+  type: "color" | "gradient" | "pattern" | "image";
+  value: string;
+}
+
+export function getPlayerName(): string | null { return localStorage.getItem(sk("name")); }
+export function setPlayerName(name: string) { localStorage.setItem(sk("name"), name); }
+
+export function getAvatar(): string { return localStorage.getItem(sk("avatar")) ?? "sun"; }
+export function setAvatar(id: string) { localStorage.setItem(sk("avatar"), id); }
+
+export function getCustomAvatarImg(): string | null { return localStorage.getItem(sk("custom_avatar")); }
+export function setCustomAvatarImg(base64: string) { localStorage.setItem(sk("custom_avatar"), base64); }
+
+export function getProfileBackground(): ProfileBackground {
+  const raw = localStorage.getItem(sk("profile_bg"));
+  if (raw) { try { return JSON.parse(raw) as ProfileBackground; } catch { /* ignore */ } }
+  return { type: "color", value: "#faf8f4" };
+}
+export function setProfileBackground(bg: ProfileBackground) {
+  localStorage.setItem(sk("profile_bg"), JSON.stringify(bg));
+}
+
+// ── THEME ─────────────────────────────────────────────────────────────────────
+
+export function getAppTheme(): AppTheme {
+  const raw = localStorage.getItem(sk("theme"));
+  if (raw) { try { return JSON.parse(raw) as AppTheme; } catch { /* ignore */ } }
+  return { fontId: "nunito", colorId: "amber" };
+}
+export function setAppTheme(theme: AppTheme) {
+  localStorage.setItem(sk("theme"), JSON.stringify(theme));
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────────
+
+export function getStats(): GameStats {
+  const raw = localStorage.getItem(sk("stats"));
+  if (raw) { try { return JSON.parse(raw) as GameStats; } catch { /* ignore */ } }
+  return {
+    totalXp: 0, totalTasks: 0, longestStreak: 0, currentStreak: 0,
+    completedCategories: { zdravlje: 0, dom: 0, socijalno: 0, um: 0, tijelo: 0 },
+    earnedBadges: [],
+  };
+}
+export function saveStats(stats: GameStats) {
+  localStorage.setItem(sk("stats"), JSON.stringify(stats));
+}
+
+// ── TASKS ─────────────────────────────────────────────────────────────────────
 
 export interface CustomTask {
   id: string;
@@ -13,86 +168,13 @@ interface TaskOverrides {
   customTasks: CustomTask[];
 }
 
-export interface DayRecord {
-  date: string;
-  completed: number;
-  total: number;
-  xpEarned: number;
-}
-
-export interface ProfileBackground {
-  type: "color" | "image";
-  value: string;
-}
-
-const STORAGE_KEYS = {
-  playerName: "dnevna_igra_name",
-  avatar: "dnevna_igra_avatar",
-  customAvatarImg: "dnevna_igra_custom_avatar_img",
-  stats: "dnevna_igra_stats",
-  todayDate: "dnevna_igra_today",
-  todayCompleted: "dnevna_igra_completed",
-  lastStreakDate: "dnevna_igra_streak_date",
-  taskOverrides: "dnevna_igra_task_overrides",
-  dayHistory: "dnevna_igra_history",
-  profileBg: "dnevna_igra_profile_bg",
-  customCategories: "dnevna_igra_custom_cats",
-};
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export function getPlayerName(): string | null {
-  return localStorage.getItem(STORAGE_KEYS.playerName);
-}
-export function setPlayerName(name: string) {
-  localStorage.setItem(STORAGE_KEYS.playerName, name);
-}
-
-export function getAvatar(): string {
-  return localStorage.getItem(STORAGE_KEYS.avatar) ?? "sun";
-}
-export function setAvatar(id: string) {
-  localStorage.setItem(STORAGE_KEYS.avatar, id);
-}
-
-export function getCustomAvatarImg(): string | null {
-  return localStorage.getItem(STORAGE_KEYS.customAvatarImg);
-}
-export function setCustomAvatarImg(base64: string) {
-  localStorage.setItem(STORAGE_KEYS.customAvatarImg, base64);
-}
-
-export function getProfileBackground(): ProfileBackground {
-  const raw = localStorage.getItem(STORAGE_KEYS.profileBg);
-  if (raw) { try { return JSON.parse(raw) as ProfileBackground; } catch { /* ignore */ } }
-  return { type: "color", value: "#faf8f4" };
-}
-export function setProfileBackground(bg: ProfileBackground) {
-  localStorage.setItem(STORAGE_KEYS.profileBg, JSON.stringify(bg));
-}
-
-export function getStats(): GameStats {
-  const raw = localStorage.getItem(STORAGE_KEYS.stats);
-  if (raw) { try { return JSON.parse(raw) as GameStats; } catch { /* ignore */ } }
-  return {
-    totalXp: 0, totalTasks: 0, longestStreak: 0, currentStreak: 0,
-    completedCategories: { zdravlje: 0, dom: 0, socijalno: 0, um: 0, tijelo: 0 },
-    earnedBadges: [],
-  };
-}
-export function saveStats(stats: GameStats) {
-  localStorage.setItem(STORAGE_KEYS.stats, JSON.stringify(stats));
-}
-
 function getOverrides(): TaskOverrides {
-  const raw = localStorage.getItem(STORAGE_KEYS.taskOverrides);
+  const raw = localStorage.getItem(sk("task_overrides"));
   if (raw) { try { return JSON.parse(raw) as TaskOverrides; } catch { /* ignore */ } }
   return { deletedIds: [], editedLabels: {}, customTasks: [] };
 }
 function saveOverrides(o: TaskOverrides) {
-  localStorage.setItem(STORAGE_KEYS.taskOverrides, JSON.stringify(o));
+  localStorage.setItem(sk("task_overrides"), JSON.stringify(o));
 }
 
 export function getEffectiveTasks(): TaskDef[] {
@@ -110,6 +192,7 @@ export function addCustomTask(label: string, category: string): CustomTask {
   saveOverrides(o);
   return task;
 }
+
 export function deleteTask(taskId: string) {
   const o = getOverrides();
   if (taskId.startsWith("custom_")) {
@@ -119,6 +202,7 @@ export function deleteTask(taskId: string) {
   }
   saveOverrides(o);
 }
+
 export function editTaskLabel(taskId: string, newLabel: string) {
   const o = getOverrides();
   if (taskId.startsWith("custom_")) {
@@ -130,8 +214,10 @@ export function editTaskLabel(taskId: string, newLabel: string) {
   saveOverrides(o);
 }
 
+// ── CUSTOM CATEGORIES ─────────────────────────────────────────────────────────
+
 export function getCustomCategories(): CustomCategoryDef[] {
-  const raw = localStorage.getItem(STORAGE_KEYS.customCategories);
+  const raw = localStorage.getItem(sk("custom_cats"));
   if (raw) { try { return JSON.parse(raw) as CustomCategoryDef[]; } catch { /* ignore */ } }
   return [];
 }
@@ -139,19 +225,30 @@ export function addCustomCategory(label: string, emoji: string, bgClass: string)
   const cats = getCustomCategories();
   const cat: CustomCategoryDef = { id: `cat_${Date.now()}`, label, emoji, bgClass };
   cats.push(cat);
-  localStorage.setItem(STORAGE_KEYS.customCategories, JSON.stringify(cats));
+  localStorage.setItem(sk("custom_cats"), JSON.stringify(cats));
   return cat;
 }
 export function deleteCustomCategory(id: string) {
   const cats = getCustomCategories().filter((c) => c.id !== id);
-  localStorage.setItem(STORAGE_KEYS.customCategories, JSON.stringify(cats));
+  localStorage.setItem(sk("custom_cats"), JSON.stringify(cats));
   const o = getOverrides();
   o.customTasks = o.customTasks.filter((t) => t.category !== id);
   saveOverrides(o);
 }
 
+// ── DAY HISTORY ───────────────────────────────────────────────────────────────
+
+export interface DayRecord {
+  date: string;
+  completed: number;
+  total: number;
+  xpEarned: number;
+}
+
+function todayStr(): string { return new Date().toISOString().slice(0, 10); }
+
 export function getDayHistory(): DayRecord[] {
-  const raw = localStorage.getItem(STORAGE_KEYS.dayHistory);
+  const raw = localStorage.getItem(sk("history"));
   if (raw) { try { return JSON.parse(raw) as DayRecord[]; } catch { /* ignore */ } }
   return [];
 }
@@ -159,10 +256,10 @@ function saveDayHistory(history: DayRecord[]) {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 365);
   const cutoffStr = cutoff.toISOString().slice(0, 10);
-  localStorage.setItem(STORAGE_KEYS.dayHistory, JSON.stringify(history.filter((r) => r.date >= cutoffStr)));
+  localStorage.setItem(sk("history"), JSON.stringify(history.filter((r) => r.date >= cutoffStr)));
 }
 function recordTodayProgress(completed: string[], effective: TaskDef[]) {
-  const date = today();
+  const date = todayStr();
   const xpEarned = completed.reduce((sum, id) => {
     const t = effective.find((t) => t.id === id);
     return sum + (t?.xp ?? 0);
@@ -176,13 +273,13 @@ function recordTodayProgress(completed: string[], effective: TaskDef[]) {
 }
 
 export function getTodayCompleted(): string[] {
-  const storedDate = localStorage.getItem(STORAGE_KEYS.todayDate);
-  if (storedDate !== today()) {
-    localStorage.setItem(STORAGE_KEYS.todayDate, today());
-    localStorage.setItem(STORAGE_KEYS.todayCompleted, JSON.stringify([]));
+  const storedDate = localStorage.getItem(sk("today_date"));
+  if (storedDate !== todayStr()) {
+    localStorage.setItem(sk("today_date"), todayStr());
+    localStorage.setItem(sk("today_completed"), JSON.stringify([]));
     return [];
   }
-  const raw = localStorage.getItem(STORAGE_KEYS.todayCompleted);
+  const raw = localStorage.getItem(sk("today_completed"));
   if (!raw) return [];
   try { return JSON.parse(raw) as string[]; } catch { return []; }
 }
@@ -190,13 +287,12 @@ export function getTodayCompleted(): string[] {
 export function completeTask(taskId: string): { xpGained: number; bonusXp: number; newBadges: string[] } {
   const completed = getTodayCompleted();
   if (completed.includes(taskId)) return { xpGained: 0, bonusXp: 0, newBadges: [] };
-
   const effectiveTasks = getEffectiveTasks();
   const task = effectiveTasks.find((t) => t.id === taskId);
   if (!task) return { xpGained: 0, bonusXp: 0, newBadges: [] };
 
   const newCompleted = [...completed, taskId];
-  localStorage.setItem(STORAGE_KEYS.todayCompleted, JSON.stringify(newCompleted));
+  localStorage.setItem(sk("today_completed"), JSON.stringify(newCompleted));
 
   const stats = getStats();
   stats.totalXp += task.xp;
@@ -215,22 +311,21 @@ export function completeTask(taskId: string): { xpGained: number; bonusXp: numbe
   const newBadges = checkBadges(stats);
   saveStats(stats);
   recordTodayProgress(newCompleted, effectiveTasks);
-
   return { xpGained: task.xp, bonusXp, newBadges };
 }
 
 function updateStreak(stats: GameStats, completed: string[]) {
   if (completed.length >= 3) {
-    const lastDate = localStorage.getItem(STORAGE_KEYS.lastStreakDate);
-    const todayStr = today();
-    if (lastDate !== todayStr) {
+    const lastDate = localStorage.getItem(sk("streak_date"));
+    const today = todayStr();
+    if (lastDate !== today) {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
       const yesterdayStr = yesterday.toISOString().slice(0, 10);
       if (lastDate === yesterdayStr) stats.currentStreak += 1;
       else stats.currentStreak = 1;
       stats.longestStreak = Math.max(stats.longestStreak, stats.currentStreak);
-      localStorage.setItem(STORAGE_KEYS.lastStreakDate, todayStr);
+      localStorage.setItem(sk("streak_date"), today);
     }
   }
 }
@@ -256,7 +351,7 @@ export function getTodayProgress(): { completed: number; total: number; xpToday:
   return { completed: completed.length, total: effectiveTasks.length, xpToday };
 }
 
-// ── REWARDS ──────────────────────────────────────────────────────────────────
+// ── REWARDS ───────────────────────────────────────────────────────────────────
 
 interface RewardOverrides {
   deletedIds: string[];
@@ -264,15 +359,13 @@ interface RewardOverrides {
   customRewards: RewardDef[];
 }
 
-const REWARD_KEYS = { overrides: "dnevna_igra_reward_overrides" };
-
 function getRewardOverrides(): RewardOverrides {
-  const raw = localStorage.getItem(REWARD_KEYS.overrides);
+  const raw = localStorage.getItem(sk("reward_overrides"));
   if (raw) { try { return JSON.parse(raw) as RewardOverrides; } catch { /* ignore */ } }
   return { deletedIds: [], edited: {}, customRewards: [] };
 }
 function saveRewardOverrides(o: RewardOverrides) {
-  localStorage.setItem(REWARD_KEYS.overrides, JSON.stringify(o));
+  localStorage.setItem(sk("reward_overrides"), JSON.stringify(o));
 }
 
 export function getEffectiveRewards(): RewardDef[] {
@@ -293,11 +386,8 @@ export function addCustomReward(label: string, emoji: string, cost: number): Rew
 
 export function deleteReward(rewardId: string) {
   const o = getRewardOverrides();
-  if (rewardId.startsWith("cr_")) {
-    o.customRewards = o.customRewards.filter((r) => r.id !== rewardId);
-  } else {
-    if (!o.deletedIds.includes(rewardId)) o.deletedIds.push(rewardId);
-  }
+  if (rewardId.startsWith("cr_")) o.customRewards = o.customRewards.filter((r) => r.id !== rewardId);
+  else if (!o.deletedIds.includes(rewardId)) o.deletedIds.push(rewardId);
   saveRewardOverrides(o);
 }
 
@@ -317,9 +407,7 @@ export function redeemReward(rewardId: string): { success: boolean; message: str
   const reward = rewards.find((r) => r.id === rewardId);
   if (!reward) return { success: false, message: "Nagrada nije pronađena." };
   const stats = getStats();
-  if (stats.totalXp < reward.cost) {
-    return { success: false, message: `Trebate još ${reward.cost - stats.totalXp} bodova.` };
-  }
+  if (stats.totalXp < reward.cost) return { success: false, message: `Trebate još ${reward.cost - stats.totalXp} bodova.` };
   stats.totalXp -= reward.cost;
   saveStats(stats);
   return { success: true, message: `Uživajte u: ${reward.emoji} ${reward.label}!` };

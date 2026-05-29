@@ -31,6 +31,11 @@ export interface CustomCategoryDef {
   bgClass: string;
 }
 
+export interface AppTheme {
+  fontId: string;
+  colorId: string;
+}
+
 export const CATEGORIES: Record<Category, { label: string; color: string; lightBg: string; darkBg: string }> = {
   zdravlje: { label: "Zdravlje", color: "text-emerald-700", lightBg: "bg-emerald-50 border-emerald-200", darkBg: "bg-emerald-100" },
   dom: { label: "Dom", color: "text-sky-700", lightBg: "bg-sky-50 border-sky-200", darkBg: "bg-sky-100" },
@@ -53,25 +58,21 @@ export const TASKS: TaskDef[] = [
   { id: "z3", label: "Prošetaj 20 minuta", category: "zdravlje", xp: 10 },
   { id: "z5", label: "Jedi voće", category: "zdravlje", xp: 10 },
   { id: "z6", label: "Jedi povrće", category: "zdravlje", xp: 10 },
-
   { id: "d1", label: "Pospremi sobu", category: "dom", xp: 10 },
   { id: "d2", label: "Operi suđe", category: "dom", xp: 10 },
   { id: "d3", label: "Pripremi obrok", category: "dom", xp: 10 },
   { id: "d4", label: "Iznesi smeće", category: "dom", xp: 10 },
   { id: "d5", label: "Obriši prašinu", category: "dom", xp: 10 },
-
   { id: "s1", label: "Nazovi prijatelja ili obitelj", category: "socijalno", xp: 10 },
   { id: "s2", label: "Pošalji nekome poruku", category: "socijalno", xp: 10 },
   { id: "s3", label: "Razgovaraj sa susjedom", category: "socijalno", xp: 10 },
   { id: "s4", label: "Zahvali nekome danas", category: "socijalno", xp: 10 },
   { id: "s5", label: "Druži se s ljubimcem", category: "socijalno", xp: 10 },
-
   { id: "u1", label: "Čitaj 15 minuta", category: "um", xp: 10 },
   { id: "u2", label: "Napiši zahvalnost u dnevnik", category: "um", xp: 10 },
   { id: "u3", label: "Uradi zagonetku ili sudoku", category: "um", xp: 10 },
   { id: "u4", label: "Meditiraj 5 minuta", category: "um", xp: 10 },
   { id: "u5", label: "Duboko diši", category: "um", xp: 10 },
-
   { id: "t1", label: "Protegni se", category: "tijelo", xp: 10 },
   { id: "t2", label: "Vježbaj 15 minuta", category: "tijelo", xp: 10 },
   { id: "t3", label: "Idi u krevet na vrijeme", category: "tijelo", xp: 10 },
@@ -122,26 +123,20 @@ export const BADGES: BadgeDef[] = [
 ];
 
 export const AVATAR_OPTIONS = [
-  { id: "sun", emoji: "☀️", label: "Sunce" },
-  { id: "star", emoji: "⭐", label: "Zvijezda" },
-  { id: "flower", emoji: "🌸", label: "Cvijet" },
-  { id: "mountain", emoji: "⛰️", label: "Planina" },
-  { id: "leaf", emoji: "🌿", label: "List" },
-  { id: "butterfly", emoji: "🦋", label: "Leptir" },
-  { id: "wave", emoji: "🌊", label: "Talas" },
-  { id: "eagle", emoji: "🦅", label: "Orao" },
-  { id: "trophy", emoji: "🏆", label: "Trofej" },
-  { id: "lion", emoji: "🦁", label: "Lav" },
-  { id: "bee", emoji: "🐝", label: "Pčela" },
-  { id: "hibiscus", emoji: "🌺", label: "Hibiskus" },
-  { id: "target", emoji: "🎯", label: "Meta" },
-  { id: "fox", emoji: "🦊", label: "Lisica" },
-  { id: "owl", emoji: "🦉", label: "Sova" },
-  { id: "rainbow", emoji: "🌈", label: "Duga" },
-  { id: "moon", emoji: "🌙", label: "Mjesec" },
-  { id: "dragon", emoji: "🐉", label: "Zmaj" },
-  { id: "rocket", emoji: "🚀", label: "Raketa" },
-  { id: "turtle", emoji: "🐢", label: "Kornjača" },
+  { id: "sun", emoji: "☀️" }, { id: "star", emoji: "⭐" }, { id: "flower", emoji: "🌸" },
+  { id: "mountain", emoji: "⛰️" }, { id: "leaf", emoji: "🌿" }, { id: "butterfly", emoji: "🦋" },
+  { id: "wave", emoji: "🌊" }, { id: "eagle", emoji: "🦅" }, { id: "trophy", emoji: "🏆" },
+  { id: "lion", emoji: "🦁" }, { id: "bee", emoji: "🐝" }, { id: "hibiscus", emoji: "🌺" },
+  { id: "target", emoji: "🎯" }, { id: "fox", emoji: "🦊" }, { id: "owl", emoji: "🦉" },
+  { id: "rainbow", emoji: "🌈" }, { id: "moon", emoji: "🌙" }, { id: "dragon", emoji: "🐉" },
+  { id: "rocket", emoji: "🚀" }, { id: "turtle", emoji: "🐢" }, { id: "phoenix", emoji: "🦜" },
+  { id: "wolf", emoji: "🐺" }, { id: "panda", emoji: "🐼" }, { id: "cat", emoji: "🐱" },
+  { id: "dog", emoji: "🐶" }, { id: "horse", emoji: "🐴" }, { id: "unicorn", emoji: "🦄" },
+  { id: "shark", emoji: "🦈" }, { id: "octopus", emoji: "🐙" }, { id: "crab", emoji: "🦀" },
+  { id: "mushroom", emoji: "🍄" }, { id: "cactus", emoji: "🌵" }, { id: "snowflake", emoji: "❄️" },
+  { id: "fire", emoji: "🔥" }, { id: "crystal", emoji: "💎" }, { id: "robot", emoji: "🤖" },
+  { id: "alien", emoji: "👽" }, { id: "ninja", emoji: "🥷" }, { id: "wizard", emoji: "🧙" },
+  { id: "crown", emoji: "👑" }, { id: "lightning", emoji: "⚡" }, { id: "comet", emoji: "☄️" },
 ];
 
 export const BG_PRESETS = [
@@ -153,6 +148,77 @@ export const BG_PRESETS = [
   { id: "rose", label: "Ruža", value: "#fff1f2" },
   { id: "slate", label: "Škriljevac", value: "#f1f5f9" },
   { id: "warm", label: "Topla", value: "#fffbeb" },
+  { id: "mint", label: "Metvica", value: "#ecfdf5" },
+  { id: "lemon", label: "Limun", value: "#fefce8" },
+  { id: "lilac", label: "Jorgovana", value: "#faf5ff" },
+  { id: "blush", label: "Rumenilo", value: "#fdf2f8" },
+];
+
+export const GRADIENT_PRESETS = [
+  { id: "g1", label: "Zalazak sunca", value: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)" },
+  { id: "g2", label: "Okean", value: "linear-gradient(135deg, #0093E9 0%, #80D0C7 100%)" },
+  { id: "g3", label: "Šuma", value: "linear-gradient(135deg, #11998e 0%, #38ef7d 100%)" },
+  { id: "g4", label: "Lavanda", value: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)" },
+  { id: "g5", label: "Zlatni sat", value: "linear-gradient(135deg, #f7971e 0%, #ffd200 100%)" },
+  { id: "g6", label: "Polarna aurora", value: "linear-gradient(135deg, #43cea2 0%, #185a9d 100%)" },
+  { id: "g7", label: "Ružičasti oblak", value: "linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)" },
+  { id: "g8", label: "Jutarnji list", value: "linear-gradient(135deg, #96fbc4 0%, #f9f586 100%)" },
+  { id: "g9", label: "Noćno nebo", value: "linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%)" },
+  { id: "g10", label: "Jagoda", value: "linear-gradient(135deg, #fc5c7d 0%, #6a3093 100%)" },
+  { id: "g11", label: "Mentol", value: "linear-gradient(135deg, #00b09b 0%, #96c93d 100%)" },
+  { id: "g12", label: "Magenta", value: "linear-gradient(135deg, #ee0979 0%, #ff6a00 100%)" },
+];
+
+export const PATTERN_PRESETS = [
+  { id: "p1", label: "Točkice", value: "radial-gradient(circle, rgba(0,0,0,0.13) 1.5px, transparent 1.5px) 0 0 / 16px 16px #fef9f0" },
+  { id: "p2", label: "Dijagonale", value: "repeating-linear-gradient(45deg, transparent, transparent 8px, rgba(0,0,0,0.055) 8px, rgba(0,0,0,0.055) 9px) #fafaf8" },
+  { id: "p3", label: "Rešetka", value: "repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 18px), repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 18px) #f9f9f9" },
+  { id: "p4", label: "Dijamanti", value: "repeating-linear-gradient(45deg, rgba(100,100,220,0.06) 0px, rgba(100,100,220,0.06) 1px, transparent 1px, transparent 10px), repeating-linear-gradient(-45deg, rgba(100,100,220,0.06) 0px, rgba(100,100,220,0.06) 1px, transparent 1px, transparent 10px) #f5f0ff" },
+  { id: "p5", label: "Valovi", value: "repeating-linear-gradient(0deg, transparent, transparent 14px, rgba(0,100,180,0.06) 14px, rgba(0,100,180,0.06) 15px) #f0f8ff" },
+];
+
+export const THEME_FONTS = [
+  { id: "nunito", label: "Zaokružen", value: "'Nunito', sans-serif" },
+  { id: "quicksand", label: "Nježan", value: "'Quicksand', sans-serif" },
+  { id: "system", label: "Sistemski", value: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
+  { id: "serif", label: "Klasičan", value: "Georgia, 'Times New Roman', serif" },
+  { id: "mono", label: "Tehničar", value: "'Courier New', Courier, monospace" },
+];
+
+export const THEME_COLORS = [
+  { id: "amber", label: "Zlatna", swatch: "#f59e0b", primary: "42 100% 55%", foreground: "194 82% 16%" },
+  { id: "blue", label: "Plava", swatch: "#3b82f6", primary: "217 91% 60%", foreground: "0 0% 100%" },
+  { id: "emerald", label: "Zelena", swatch: "#10b981", primary: "160 84% 39%", foreground: "0 0% 100%" },
+  { id: "violet", label: "Ljubičasta", swatch: "#8b5cf6", primary: "263 70% 60%", foreground: "0 0% 100%" },
+  { id: "rose", label: "Ružičasta", swatch: "#f43f5e", primary: "347 77% 55%", foreground: "0 0% 100%" },
+  { id: "orange", label: "Narančasta", swatch: "#f97316", primary: "25 95% 53%", foreground: "0 0% 100%" },
+  { id: "teal", label: "Tirkizna", swatch: "#14b8a6", primary: "173 80% 40%", foreground: "0 0% 100%" },
+  { id: "indigo", label: "Indigo", swatch: "#6366f1", primary: "239 84% 67%", foreground: "0 0% 100%" },
+];
+
+export const CUSTOM_CAT_BG_OPTIONS = [
+  { id: "violet", label: "Ljubičasta", bgClass: "bg-violet-500" },
+  { id: "teal", label: "Tirkizna", bgClass: "bg-teal-500" },
+  { id: "amber", label: "Jantarna", bgClass: "bg-amber-500" },
+  { id: "pink", label: "Roze", bgClass: "bg-pink-500" },
+  { id: "indigo", label: "Indigo", bgClass: "bg-indigo-500" },
+  { id: "lime", label: "Vapno", bgClass: "bg-lime-600" },
+  { id: "cyan", label: "Cijan", bgClass: "bg-cyan-500" },
+  { id: "fuchsia", label: "Fuksija", bgClass: "bg-fuchsia-500" },
+  { id: "red", label: "Crvena", bgClass: "bg-red-500" },
+  { id: "blue", label: "Plava", bgClass: "bg-blue-500" },
+  { id: "emerald", label: "Smaragdna", bgClass: "bg-emerald-600" },
+  { id: "slate", label: "Siva", bgClass: "bg-slate-500" },
+];
+
+export const CUSTOM_CAT_ICONS = [
+  "🏃","🎸","🎨","🎯","🎮","🎵","📚","💡","💪","🌿",
+  "🍳","💰","🏠","🎁","🛠️","✈️","🌍","🐾","💬","🧘",
+  "🏋️","🚴","🎭","📸","🎪","🧪","🌱","⚽","🎻","🎩",
+  "🦋","🌸","🍀","🌊","🌙","⭐","☀️","🌈","🐶","🐱",
+  "🍕","🍫","🍦","🌮","🍜","🍹","☕","🍰","🥗","🧁",
+  "💊","🔑","📝","🎓","🏆","🪴","🧸","🪁","🛁","🔮",
+  "🎲","🧩","🎬","📺","🎤","🎹","🥁","🏊","🧗","⛷️",
 ];
 
 export interface RewardDef {
@@ -185,15 +251,4 @@ export const REWARDS: RewardDef[] = [
   { id: "r20", label: "Manikura / pedikura", emoji: "💅", cost: 50 },
   { id: "r21", label: "Mali poklon sebi", emoji: "🎁", cost: 60 },
   { id: "r22", label: "Shopping", emoji: "🛍️", cost: 80 },
-];
-
-export const CUSTOM_CAT_BG_OPTIONS = [
-  { id: "violet", label: "Ljubičasta", bgClass: "bg-violet-500" },
-  { id: "teal", label: "Tirkizna", bgClass: "bg-teal-500" },
-  { id: "amber", label: "Jantarna", bgClass: "bg-amber-500" },
-  { id: "pink", label: "Roze", bgClass: "bg-pink-500" },
-  { id: "indigo", label: "Indigo", bgClass: "bg-indigo-500" },
-  { id: "lime", label: "Vapno", bgClass: "bg-lime-600" },
-  { id: "cyan", label: "Cijan", bgClass: "bg-cyan-500" },
-  { id: "fuchsia", label: "Fuksija", bgClass: "bg-fuchsia-500" },
 ];

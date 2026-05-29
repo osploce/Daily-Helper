@@ -1,10 +1,7 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  CheckCircle2, Circle, Pencil, Trash2, Plus, Check, X,
-  HeartPulse, House, Users, Lightbulb, Dumbbell,
-} from "lucide-react";
-import { CATEGORIES, CATEGORY_ICON_BG, Category, CUSTOM_CAT_BG_OPTIONS } from "@/lib/gameData";
+import { CheckCircle2, Circle, Pencil, Trash2, Plus, Check, X, HeartPulse, House, Users, Lightbulb, Dumbbell } from "lucide-react";
+import { CATEGORIES, CATEGORY_ICON_BG, Category, CUSTOM_CAT_BG_OPTIONS, CUSTOM_CAT_ICONS } from "@/lib/gameData";
 import {
   getEffectiveTasks, getTodayCompleted, completeTask,
   addCustomTask, deleteTask, editTaskLabel,
@@ -21,8 +18,6 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   um: <Lightbulb className="w-5 h-5 text-white" />,
   tijelo: <Dumbbell className="w-5 h-5 text-white" />,
 };
-
-const EMOJI_OPTIONS = ["🏡","💼","🎸","✈️","🌍","🐾","🧪","🎓","🛠️","🌻","🏃","🧹","💡","🎯","🌟","🤝","🧠","🎨","💪","🍀"];
 
 interface XpFloat { id: string; xp: number; bonus: number }
 
@@ -46,15 +41,38 @@ function CategorySection({
   const [editingLabel, setEditingLabel] = useState("");
   const [addingTask, setAddingTask] = useState(false);
   const [newTaskLabel, setNewTaskLabel] = useState("");
+  const editLabelRef = useRef(editingLabel);
+  editLabelRef.current = editingLabel;
 
-  function saveEdit(taskId: string) {
-    const trimmed = editingLabel.trim();
+  function startEdit(taskId: string, currentLabel: string) {
+    setEditingId(taskId);
+    setEditingLabel(currentLabel);
+  }
+
+  function commitEdit(taskId: string, label: string) {
+    const trimmed = label.trim();
     if (trimmed) onEditTask(taskId, trimmed);
     setEditingId(null);
     setEditingLabel("");
   }
 
   function cancelEdit() { setEditingId(null); setEditingLabel(""); }
+
+  /** Auto-save when input loses focus (click outside) */
+  function handleInputBlur(taskId: string) {
+    const capturedLabel = editLabelRef.current;
+    setTimeout(() => {
+      setEditingId((curr) => {
+        if (curr === taskId) {
+          const trimmed = capturedLabel.trim();
+          if (trimmed) onEditTask(taskId, trimmed);
+          setEditingLabel("");
+          return null;
+        }
+        return curr;
+      });
+    }, 150);
+  }
 
   function handleAdd() {
     const trimmed = newTaskLabel.trim();
@@ -68,17 +86,11 @@ function CategorySection({
     <div className="space-y-2">
       {/* Category header */}
       <div className="flex items-center gap-3 mb-1">
-        <div className={`w-9 h-9 rounded-xl ${catBg} flex items-center justify-center shrink-0`}>
-          {catIcon}
-        </div>
+        <div className={`w-9 h-9 rounded-xl ${catBg} flex items-center justify-center shrink-0`}>{catIcon}</div>
         <h3 className="text-base font-bold flex-1">{catLabel}</h3>
         <span className="text-sm font-semibold text-muted-foreground">{catDone}/{catTasks.length}</span>
         {isCustom && onDeleteCategory && (
-          <button
-            onClick={onDeleteCategory}
-            className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition"
-            title="Ukloni kategoriju"
-          >
+          <button onClick={onDeleteCategory} className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition" title="Ukloni kategoriju">
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         )}
@@ -90,67 +102,45 @@ function CategorySection({
         const isEditing = editingId === task.id;
 
         return (
-          <motion.div
-            key={task.id}
-            layout
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition-all shadow-sm ${
-              isDone ? "bg-emerald-50 border-emerald-200" : "bg-card border-card-border"
-            }`}
-          >
+          <motion.div key={task.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
+            className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition-all shadow-sm ${isDone ? "bg-emerald-50 border-emerald-200" : "bg-card border-card-border"}`}>
             {isEditing ? (
               <>
-                <input
-                  data-testid={`input-edit-task-${task.id}`}
+                <input data-testid={`input-edit-task-${task.id}`}
                   className="flex-1 border border-input rounded-xl px-3 py-1.5 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
                   value={editingLabel}
                   onChange={(e) => setEditingLabel(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") saveEdit(task.id); if (e.key === "Escape") cancelEdit(); }}
-                  autoFocus
-                />
-                <button onClick={() => saveEdit(task.id)} className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") { e.preventDefault(); commitEdit(task.id, editingLabel); }
+                    if (e.key === "Escape") cancelEdit();
+                  }}
+                  onBlur={() => handleInputBlur(task.id)}
+                  autoFocus />
+                <button onMouseDown={(e) => { e.preventDefault(); commitEdit(task.id, editingLabel); }}
+                  className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
                   <Check className="w-4 h-4" />
                 </button>
-                <button onClick={cancelEdit} className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
+                <button onMouseDown={(e) => { e.preventDefault(); cancelEdit(); }}
+                  className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
                   <X className="w-4 h-4" />
                 </button>
               </>
             ) : (
               <>
-                <button
-                  data-testid={`task-btn-${task.id}`}
-                  onClick={() => !isDone && onComplete(task.id)}
-                  disabled={isDone}
-                  className={`shrink-0 transition-transform ${!isDone ? "hover:scale-110 active:scale-95" : ""}`}
-                >
-                  {isDone
-                    ? <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-                    : <Circle className="w-6 h-6 text-muted-foreground" />
-                  }
+                <button data-testid={`task-btn-${task.id}`} onClick={() => !isDone && onComplete(task.id)} disabled={isDone}
+                  className={`shrink-0 transition-transform ${!isDone ? "hover:scale-110 active:scale-95" : ""}`}>
+                  {isDone ? <CheckCircle2 className="w-6 h-6 text-emerald-500" /> : <Circle className="w-6 h-6 text-muted-foreground" />}
                 </button>
-                <span className={`flex-1 text-sm font-semibold leading-snug ${isDone ? "line-through text-muted-foreground" : ""}`}>
-                  {task.label}
-                </span>
+                <span className={`flex-1 text-sm font-semibold leading-snug ${isDone ? "line-through text-muted-foreground" : ""}`}>{task.label}</span>
+                {!isDone && <span className="text-[10px] font-bold text-primary bg-primary/10 rounded-full px-1.5 py-0.5 shrink-0">+{task.xp}</span>}
                 {!isDone && (
-                  <span className="text-[10px] font-bold text-primary bg-primary/10 rounded-full px-1.5 py-0.5 shrink-0">
-                    +{task.xp}
-                  </span>
-                )}
-                {!isDone && (
-                  <button
-                    data-testid={`button-edit-task-${task.id}`}
-                    onClick={() => { setEditingId(task.id); setEditingLabel(task.label); }}
-                    className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition shrink-0"
-                  >
+                  <button data-testid={`button-edit-task-${task.id}`} onClick={() => startEdit(task.id, task.label)}
+                    className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition shrink-0">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                 )}
-                <button
-                  data-testid={`button-delete-task-${task.id}`}
-                  onClick={() => onDeleteTask(task.id)}
-                  className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition shrink-0"
-                >
+                <button data-testid={`button-delete-task-${task.id}`} onClick={() => onDeleteTask(task.id)}
+                  className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition shrink-0">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </>
@@ -162,28 +152,21 @@ function CategorySection({
       {/* Add task */}
       {addingTask ? (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2">
-          <input
-            data-testid={`input-new-task-${catId}`}
+          <input data-testid={`input-new-task-${catId}`}
             className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-            placeholder="Naziv novog zadatka..."
-            value={newTaskLabel}
-            onChange={(e) => setNewTaskLabel(e.target.value)}
+            placeholder="Naziv novog zadatka..." value={newTaskLabel} onChange={(e) => setNewTaskLabel(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAddingTask(false); setNewTaskLabel(""); } }}
-            autoFocus
-          />
-          <button onClick={handleAdd} className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
+            autoFocus />
+          <button onMouseDown={(e) => { e.preventDefault(); handleAdd(); }} className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
             <Check className="w-4 h-4" />
           </button>
-          <button onClick={() => { setAddingTask(false); setNewTaskLabel(""); }} className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
+          <button onMouseDown={(e) => { e.preventDefault(); setAddingTask(false); setNewTaskLabel(""); }} className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
             <X className="w-4 h-4" />
           </button>
         </motion.div>
       ) : (
-        <button
-          data-testid={`button-add-task-${catId}`}
-          onClick={() => setAddingTask(true)}
-          className="w-full flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-muted py-2.5 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition"
-        >
+        <button data-testid={`button-add-task-${catId}`} onClick={() => setAddingTask(true)}
+          className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-2.5 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
           <Plus className="w-4 h-4" />
           Dodaj zadatak
         </button>
@@ -221,31 +204,22 @@ export default function Tasks() {
     setFloats((prev) => [...prev, { id: floatId, xp: result.xpGained, bonus: result.bonusXp }]);
     setTimeout(() => setFloats((prev) => prev.filter((f) => f.id !== floatId)), 1100);
 
-    const task = getEffectiveTasks().find((t) => t.id === taskId);
-    if (result.bonusXp > 0 && task) {
-      setCelebrating(task.category);
-      setTimeout(() => setCelebrating(null), 1800);
+    if (result.bonusXp > 0) {
+      const task = getEffectiveTasks().find((t) => t.id === taskId);
+      if (task) { setCelebrating(task.category); setTimeout(() => setCelebrating(null), 1800); }
     }
   }, [completed]);
 
-  function handleDeleteTask(taskId: string) { deleteTask(taskId); refresh(); }
-  function handleEditTask(taskId: string, label: string) { editTaskLabel(taskId, label); refresh(); }
+  function handleDeleteTask(id: string) { deleteTask(id); refresh(); }
+  function handleEditTask(id: string, label: string) { editTaskLabel(id, label); refresh(); }
   function handleAddTask(label: string, cat: string) { addCustomTask(label, cat); refresh(); }
 
   function handleAddCategory() {
     const trimmed = newCatLabel.trim();
     if (!trimmed) return;
     addCustomCategory(trimmed, newCatEmoji, newCatBg);
-    setNewCatLabel("");
-    setNewCatEmoji("🌟");
-    setNewCatBg("bg-violet-500");
-    setAddingCategory(false);
-    refresh();
-  }
-
-  function handleDeleteCategory(id: string) {
-    deleteCustomCategory(id);
-    refresh();
+    setNewCatLabel(""); setNewCatEmoji("🌟"); setNewCatBg("bg-violet-500");
+    setAddingCategory(false); refresh();
   }
 
   const totalTasks = effectiveTasks.length;
@@ -253,117 +227,66 @@ export default function Tasks() {
 
   return (
     <div className="space-y-6 relative">
-      {/* XP floats */}
       <AnimatePresence>
         {floats.map((f) => (
-          <motion.div
-            key={f.id}
-            initial={{ opacity: 1, y: 0, scale: 1 }}
-            animate={{ opacity: 0, y: -60, scale: 1.2 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1 }}
-            className="fixed top-24 right-6 z-50 pointer-events-none"
-          >
-            <span className="bg-primary text-foreground font-black text-2xl rounded-full px-4 py-1 shadow-lg">
-              +{f.xp + f.bonus} bodova
-            </span>
+          <motion.div key={f.id} initial={{ opacity: 1, y: 0, scale: 1 }} animate={{ opacity: 0, y: -60, scale: 1.2 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}
+            className="fixed top-24 right-6 z-50 pointer-events-none">
+            <span className="bg-primary text-primary-foreground font-black text-2xl rounded-full px-4 py-1 shadow-lg">+{f.xp + f.bonus} bodova</span>
           </motion.div>
         ))}
       </AnimatePresence>
 
-      {/* Header */}
       <div>
         <h2 className="text-2xl font-bold">Današnji zadaci</h2>
         <p className="text-muted-foreground text-base mt-0.5">{doneCount}/{totalTasks} završeno</p>
       </div>
 
-      {/* Category bonus toast */}
       <AnimatePresence>
         {celebrating && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="rounded-2xl bg-yellow-100 border border-yellow-300 px-4 py-3 text-center"
-          >
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+            className="rounded-2xl bg-yellow-100 border border-yellow-300 px-4 py-3 text-center">
             <span className="font-bold text-yellow-800">Kategorija završena! +25 bodova bonus!</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Built-in categories */}
       {BUILT_IN.map((cat) => (
-        <CategorySection
-          key={cat}
-          catId={cat}
-          catLabel={CATEGORIES[cat].label}
-          catIcon={CATEGORY_ICONS[cat]}
-          catBg={CATEGORY_ICON_BG[cat]}
-          effectiveTasks={effectiveTasks}
-          completed={completed}
-          onComplete={handleComplete}
-          onDeleteTask={handleDeleteTask}
-          onEditTask={handleEditTask}
-          onAddTask={handleAddTask}
-        />
+        <CategorySection key={cat} catId={cat} catLabel={CATEGORIES[cat].label} catIcon={CATEGORY_ICONS[cat]} catBg={CATEGORY_ICON_BG[cat]}
+          effectiveTasks={effectiveTasks} completed={completed}
+          onComplete={handleComplete} onDeleteTask={handleDeleteTask} onEditTask={handleEditTask} onAddTask={handleAddTask} />
       ))}
 
-      {/* Custom categories */}
       {customCats.map((cat) => (
-        <CategorySection
-          key={cat.id}
-          catId={cat.id}
-          catLabel={cat.label}
-          catIcon={<span className="text-lg">{cat.emoji}</span>}
-          catBg={cat.bgClass}
-          isCustom
-          onDeleteCategory={() => handleDeleteCategory(cat.id)}
-          effectiveTasks={effectiveTasks}
-          completed={completed}
-          onComplete={handleComplete}
-          onDeleteTask={handleDeleteTask}
-          onEditTask={handleEditTask}
-          onAddTask={handleAddTask}
-        />
+        <CategorySection key={cat.id} catId={cat.id} catLabel={cat.label} catIcon={<span className="text-lg">{cat.emoji}</span>} catBg={cat.bgClass}
+          isCustom onDeleteCategory={() => { deleteCustomCategory(cat.id); refresh(); }}
+          effectiveTasks={effectiveTasks} completed={completed}
+          onComplete={handleComplete} onDeleteTask={handleDeleteTask} onEditTask={handleEditTask} onAddTask={handleAddTask} />
       ))}
 
       {/* ── DODAJ KATEGORIJU ── */}
       <div className="border-t border-card-border pt-5">
         {addingCategory ? (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-card border border-card-border rounded-2xl p-4 space-y-4 shadow-sm"
-          >
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-card-border rounded-2xl p-4 space-y-4 shadow-sm">
             <p className="font-bold">Nova kategorija</p>
 
-            {/* Name + emoji */}
+            {/* Name + emoji trigger */}
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowEmojiPicker((v) => !v)}
-                className="w-12 h-10 rounded-xl bg-muted text-2xl flex items-center justify-center border border-input hover:bg-muted/80 transition"
-              >
+              <button onClick={() => setShowEmojiPicker((v) => !v)}
+                className="w-12 h-10 rounded-xl bg-muted text-2xl flex items-center justify-center border border-input hover:bg-muted/80 transition">
                 {newCatEmoji}
               </button>
-              <input
-                data-testid="input-new-category-label"
+              <input data-testid="input-new-category-label"
                 className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                placeholder="Naziv kategorije..."
-                value={newCatLabel}
-                onChange={(e) => setNewCatLabel(e.target.value)}
-                onKeyDown={(e) => e.key === "Escape" && setAddingCategory(false)}
-                autoFocus
-              />
+                placeholder="Naziv kategorije..." value={newCatLabel} onChange={(e) => setNewCatLabel(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && setAddingCategory(false)} autoFocus />
             </div>
 
+            {/* Emoji picker */}
             {showEmojiPicker && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-wrap gap-2">
-                {EMOJI_OPTIONS.map((em) => (
-                  <button
-                    key={em}
-                    onClick={() => { setNewCatEmoji(em); setShowEmojiPicker(false); }}
-                    className={`text-xl p-1.5 rounded-xl border-2 transition-all ${newCatEmoji === em ? "border-primary bg-primary/10" : "border-transparent hover:border-muted"}`}
-                  >
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                {CUSTOM_CAT_ICONS.map((em) => (
+                  <button key={em} onClick={() => { setNewCatEmoji(em); setShowEmojiPicker(false); }}
+                    className={`text-xl p-1.5 rounded-xl border-2 transition-all ${newCatEmoji === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
                     {em}
                   </button>
                 ))}
@@ -372,46 +295,32 @@ export default function Tasks() {
 
             {/* Color picker */}
             <div>
-              <p className="text-xs font-semibold text-muted-foreground mb-2">Boja kategorije</p>
+              <p className="text-xs font-semibold text-muted-foreground mb-2">Boja</p>
               <div className="flex flex-wrap gap-2">
                 {CUSTOM_CAT_BG_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    data-testid={`cat-color-${opt.id}`}
-                    onClick={() => setNewCatBg(opt.bgClass)}
-                    className={`w-8 h-8 rounded-xl ${opt.bgClass} border-2 transition-all ${newCatBg === opt.bgClass ? "border-foreground scale-110 shadow-md" : "border-transparent"}`}
-                  />
+                  <button key={opt.id} data-testid={`cat-color-${opt.id}`} onClick={() => setNewCatBg(opt.bgClass)}
+                    className={`w-8 h-8 rounded-xl ${opt.bgClass} border-2 transition-all ${newCatBg === opt.bgClass ? "border-foreground scale-110 shadow-md" : "border-transparent hover:border-white/80"}`} />
                 ))}
               </div>
             </div>
 
             {/* Preview + save/cancel */}
             <div className="flex items-center gap-3">
-              <div className={`w-9 h-9 rounded-xl ${newCatBg} flex items-center justify-center text-lg`}>
-                {newCatEmoji}
-              </div>
-              <span className="font-bold flex-1">{newCatLabel || "Naziv kategorije"}</span>
-              <button
-                data-testid="button-save-new-category"
-                onClick={handleAddCategory}
-                className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition"
-              >
+              <div className={`w-9 h-9 rounded-xl ${newCatBg} flex items-center justify-center text-lg`}>{newCatEmoji}</div>
+              <span className="font-bold flex-1 truncate">{newCatLabel || "Naziv kategorije"}</span>
+              <button data-testid="button-save-new-category" onClick={handleAddCategory}
+                className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
                 <Check className="w-5 h-5" />
               </button>
-              <button
-                onClick={() => { setAddingCategory(false); setNewCatLabel(""); }}
-                className="w-9 h-9 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition"
-              >
+              <button onClick={() => { setAddingCategory(false); setNewCatLabel(""); }}
+                className="w-9 h-9 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition">
                 <X className="w-5 h-5" />
               </button>
             </div>
           </motion.div>
         ) : (
-          <button
-            data-testid="button-add-category"
-            onClick={() => setAddingCategory(true)}
-            className="w-full flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-muted py-4 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition"
-          >
+          <button data-testid="button-add-category" onClick={() => setAddingCategory(true)}
+            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
             <Plus className="w-4 h-4" />
             Dodaj novu kategoriju
           </button>
