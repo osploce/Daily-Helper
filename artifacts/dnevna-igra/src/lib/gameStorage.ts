@@ -1,9 +1,9 @@
-import { Category, GameStats, TASKS, CATEGORY_BONUS_XP, BADGES, TaskDef, REWARDS, RewardDef } from "./gameData";
+import { GameStats, TASKS, CATEGORY_BONUS_XP, BADGES, TaskDef, REWARDS, RewardDef, CustomCategoryDef } from "./gameData";
 
 export interface CustomTask {
   id: string;
   label: string;
-  category: Category;
+  category: string;
   xp: number;
 }
 
@@ -36,6 +36,7 @@ const STORAGE_KEYS = {
   taskOverrides: "dnevna_igra_task_overrides",
   dayHistory: "dnevna_igra_history",
   profileBg: "dnevna_igra_profile_bg",
+  customCategories: "dnevna_igra_custom_cats",
 };
 
 function today(): string {
@@ -65,9 +66,7 @@ export function setCustomAvatarImg(base64: string) {
 
 export function getProfileBackground(): ProfileBackground {
   const raw = localStorage.getItem(STORAGE_KEYS.profileBg);
-  if (raw) {
-    try { return JSON.parse(raw) as ProfileBackground; } catch { /* ignore */ }
-  }
+  if (raw) { try { return JSON.parse(raw) as ProfileBackground; } catch { /* ignore */ } }
   return { type: "color", value: "#faf8f4" };
 }
 export function setProfileBackground(bg: ProfileBackground) {
@@ -76,24 +75,20 @@ export function setProfileBackground(bg: ProfileBackground) {
 
 export function getStats(): GameStats {
   const raw = localStorage.getItem(STORAGE_KEYS.stats);
-  if (raw) {
-    try { return JSON.parse(raw) as GameStats; } catch { /* ignore */ }
-  }
+  if (raw) { try { return JSON.parse(raw) as GameStats; } catch { /* ignore */ } }
   return {
     totalXp: 0, totalTasks: 0, longestStreak: 0, currentStreak: 0,
     completedCategories: { zdravlje: 0, dom: 0, socijalno: 0, um: 0, tijelo: 0 },
     earnedBadges: [],
   };
 }
-function saveStats(stats: GameStats) {
+export function saveStats(stats: GameStats) {
   localStorage.setItem(STORAGE_KEYS.stats, JSON.stringify(stats));
 }
 
 function getOverrides(): TaskOverrides {
   const raw = localStorage.getItem(STORAGE_KEYS.taskOverrides);
-  if (raw) {
-    try { return JSON.parse(raw) as TaskOverrides; } catch { /* ignore */ }
-  }
+  if (raw) { try { return JSON.parse(raw) as TaskOverrides; } catch { /* ignore */ } }
   return { deletedIds: [], editedLabels: {}, customTasks: [] };
 }
 function saveOverrides(o: TaskOverrides) {
@@ -108,7 +103,7 @@ export function getEffectiveTasks(): TaskDef[] {
   return [...predefined, ...o.customTasks];
 }
 
-export function addCustomTask(label: string, category: Category): CustomTask {
+export function addCustomTask(label: string, category: string): CustomTask {
   const o = getOverrides();
   const task: CustomTask = { id: `custom_${Date.now()}`, label, category, xp: 10 };
   o.customTasks.push(task);
@@ -135,11 +130,29 @@ export function editTaskLabel(taskId: string, newLabel: string) {
   saveOverrides(o);
 }
 
+export function getCustomCategories(): CustomCategoryDef[] {
+  const raw = localStorage.getItem(STORAGE_KEYS.customCategories);
+  if (raw) { try { return JSON.parse(raw) as CustomCategoryDef[]; } catch { /* ignore */ } }
+  return [];
+}
+export function addCustomCategory(label: string, emoji: string, bgClass: string): CustomCategoryDef {
+  const cats = getCustomCategories();
+  const cat: CustomCategoryDef = { id: `cat_${Date.now()}`, label, emoji, bgClass };
+  cats.push(cat);
+  localStorage.setItem(STORAGE_KEYS.customCategories, JSON.stringify(cats));
+  return cat;
+}
+export function deleteCustomCategory(id: string) {
+  const cats = getCustomCategories().filter((c) => c.id !== id);
+  localStorage.setItem(STORAGE_KEYS.customCategories, JSON.stringify(cats));
+  const o = getOverrides();
+  o.customTasks = o.customTasks.filter((t) => t.category !== id);
+  saveOverrides(o);
+}
+
 export function getDayHistory(): DayRecord[] {
   const raw = localStorage.getItem(STORAGE_KEYS.dayHistory);
-  if (raw) {
-    try { return JSON.parse(raw) as DayRecord[]; } catch { /* ignore */ }
-  }
+  if (raw) { try { return JSON.parse(raw) as DayRecord[]; } catch { /* ignore */ } }
   return [];
 }
 function saveDayHistory(history: DayRecord[]) {
@@ -233,7 +246,17 @@ function checkBadges(stats: GameStats): string[] {
   return newBadges;
 }
 
-// ── REWARDS ─────────────────────────────────────────────────────────────────
+export function getTodayProgress(): { completed: number; total: number; xpToday: number } {
+  const completed = getTodayCompleted();
+  const effectiveTasks = getEffectiveTasks();
+  const xpToday = completed.reduce((sum, id) => {
+    const t = effectiveTasks.find((task) => task.id === id);
+    return sum + (t?.xp ?? 0);
+  }, 0);
+  return { completed: completed.length, total: effectiveTasks.length, xpToday };
+}
+
+// ── REWARDS ──────────────────────────────────────────────────────────────────
 
 interface RewardOverrides {
   deletedIds: string[];
@@ -241,9 +264,7 @@ interface RewardOverrides {
   customRewards: RewardDef[];
 }
 
-const REWARD_KEYS = {
-  overrides: "dnevna_igra_reward_overrides",
-};
+const REWARD_KEYS = { overrides: "dnevna_igra_reward_overrides" };
 
 function getRewardOverrides(): RewardOverrides {
   const raw = localStorage.getItem(REWARD_KEYS.overrides);
@@ -302,14 +323,4 @@ export function redeemReward(rewardId: string): { success: boolean; message: str
   stats.totalXp -= reward.cost;
   saveStats(stats);
   return { success: true, message: `Uživajte u: ${reward.emoji} ${reward.label}!` };
-}
-
-export function getTodayProgress(): { completed: number; total: number; xpToday: number } {
-  const completed = getTodayCompleted();
-  const effectiveTasks = getEffectiveTasks();
-  const xpToday = completed.reduce((sum, id) => {
-    const t = effectiveTasks.find((task) => task.id === id);
-    return sum + (t?.xp ?? 0);
-  }, 0);
-  return { completed: completed.length, total: effectiveTasks.length, xpToday };
 }

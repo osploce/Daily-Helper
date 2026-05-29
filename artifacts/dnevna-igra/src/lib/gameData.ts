@@ -3,7 +3,7 @@ export type Category = "zdravlje" | "dom" | "socijalno" | "um" | "tijelo";
 export interface TaskDef {
   id: string;
   label: string;
-  category: Category;
+  category: string;
   xp: number;
 }
 
@@ -20,8 +20,15 @@ export interface GameStats {
   totalTasks: number;
   longestStreak: number;
   currentStreak: number;
-  completedCategories: Record<Category, number>;
+  completedCategories: Record<string, number>;
   earnedBadges: string[];
+}
+
+export interface CustomCategoryDef {
+  id: string;
+  label: string;
+  emoji: string;
+  bgClass: string;
 }
 
 export const CATEGORIES: Record<Category, { label: string; color: string; lightBg: string; darkBg: string }> = {
@@ -32,7 +39,7 @@ export const CATEGORIES: Record<Category, { label: string; color: string; lightB
   tijelo: { label: "Tijelo", color: "text-rose-700", lightBg: "bg-rose-50 border-rose-200", darkBg: "bg-rose-100" },
 };
 
-export const CATEGORY_ICON_BG: Record<Category, string> = {
+export const CATEGORY_ICON_BG: Record<string, string> = {
   zdravlje: "bg-emerald-500",
   dom: "bg-sky-500",
   socijalno: "bg-orange-500",
@@ -137,6 +144,17 @@ export const AVATAR_OPTIONS = [
   { id: "turtle", emoji: "🐢", label: "Kornjača" },
 ];
 
+export const BG_PRESETS = [
+  { id: "cream", label: "Krema", value: "#faf8f4" },
+  { id: "sky", label: "Nebo", value: "#e0f2fe" },
+  { id: "sage", label: "Šalfija", value: "#dcfce7" },
+  { id: "lavender", label: "Lavanda", value: "#f3e8ff" },
+  { id: "peach", label: "Breskva", value: "#fff7ed" },
+  { id: "rose", label: "Ruža", value: "#fff1f2" },
+  { id: "slate", label: "Škriljevac", value: "#f1f5f9" },
+  { id: "warm", label: "Topla", value: "#fffbeb" },
+];
+
 export interface RewardDef {
   id: string;
   label: string;
@@ -169,13 +187,13 @@ export const REWARDS: RewardDef[] = [
   { id: "r22", label: "Shopping", emoji: "🛍️", cost: 80 },
 ];
 
-export const BG_PRESETS = [
-  { id: "cream", label: "Krema", value: "#faf8f4" },
-  { id: "sky", label: "Nebo", value: "#e0f2fe" },
-  { id: "sage", label: "Šalfija", value: "#dcfce7" },
-  { id: "lavender", label: "Lavanda", value: "#f3e8ff" },
-  { id: "peach", label: "Breskva", value: "#fff7ed" },
-  { id: "rose", label: "Ruža", value: "#fff1f2" },
-  { id: "slate", label: "Škriljevac", value: "#f1f5f9" },
-  { id: "warm", label: "Topla", value: "#fffbeb" },
+export const CUSTOM_CAT_BG_OPTIONS = [
+  { id: "violet", label: "Ljubičasta", bgClass: "bg-violet-500" },
+  { id: "teal", label: "Tirkizna", bgClass: "bg-teal-500" },
+  { id: "amber", label: "Jantarna", bgClass: "bg-amber-500" },
+  { id: "pink", label: "Roze", bgClass: "bg-pink-500" },
+  { id: "indigo", label: "Indigo", bgClass: "bg-indigo-500" },
+  { id: "lime", label: "Vapno", bgClass: "bg-lime-600" },
+  { id: "cyan", label: "Cijan", bgClass: "bg-cyan-500" },
+  { id: "fuchsia", label: "Fuksija", bgClass: "bg-fuchsia-500" },
 ];

@@ -3,14 +3,14 @@ import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home as HomeIcon, ListChecks, User, Award, BarChart3 } from "lucide-react";
+import { Home as HomeIcon, ListChecks, BarChart3, Award, Gift } from "lucide-react";
 import { getPlayerName, setPlayerName, getAvatar, setAvatar } from "@/lib/gameStorage";
 import { AVATAR_OPTIONS } from "@/lib/gameData";
 import Home from "@/pages/Home";
 import Tasks from "@/pages/Tasks";
-import Profile from "@/pages/Profile";
-import Badges from "@/pages/Badges";
 import Stats from "@/pages/Stats";
+import Badges from "@/pages/Badges";
+import Nagrade from "@/pages/Nagrade";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -19,13 +19,12 @@ const NAV = [
   { path: "/", label: "Početna", icon: HomeIcon },
   { path: "/zadaci", label: "Zadaci", icon: ListChecks },
   { path: "/napredak", label: "Napredak", icon: BarChart3 },
-  { path: "/profil", label: "Profil", icon: User },
   { path: "/bedzevi", label: "Bedževi", icon: Award },
+  { path: "/nagrade", label: "Nagrade", icon: Gift },
 ];
 
 function NavBar() {
   const [location, setLocation] = useLocation();
-
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-card-border shadow-lg">
       <div className="max-w-lg mx-auto flex">
@@ -37,9 +36,7 @@ function NavBar() {
               key={item.path}
               data-testid={`nav-${item.label.toLowerCase()}`}
               onClick={() => setLocation(item.path)}
-              className={`flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-all ${
-                active ? "text-primary" : "text-muted-foreground"
-              }`}
+              className={`flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-all ${active ? "text-primary" : "text-muted-foreground"}`}
             >
               <motion.div
                 animate={{ scale: active ? 1.15 : 1 }}
@@ -93,7 +90,6 @@ function WelcomeModal({ onDone }: { onDone: () => void }) {
               </button>
             </motion.div>
           )}
-
           {step === 1 && (
             <motion.div key="step1" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="space-y-5">
               <h2 className="text-2xl font-bold">Kako se zoveš?</h2>
@@ -116,27 +112,22 @@ function WelcomeModal({ onDone }: { onDone: () => void }) {
               </button>
             </motion.div>
           )}
-
           {step === 2 && (
             <motion.div key="step2" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="space-y-5">
               <h2 className="text-2xl font-bold">Odaberi avatar</h2>
-              <div className="flex justify-center gap-2 flex-wrap max-h-40 overflow-y-auto">
+              <div className="flex justify-center gap-2 flex-wrap max-h-44 overflow-y-auto">
                 {AVATAR_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     data-testid={`avatar-welcome-${opt.id}`}
                     onClick={() => setSelectedAvatarState(opt.id)}
-                    className={`text-3xl p-2 rounded-2xl border-2 transition-all ${
-                      selectedAvatar === opt.id ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"
-                    }`}
+                    className={`text-3xl p-2 rounded-2xl border-2 transition-all ${selectedAvatar === opt.id ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}
                   >
                     {opt.emoji}
                   </button>
                 ))}
               </div>
-              <p className="text-muted-foreground text-sm">
-                Pozdrav, <strong>{name}</strong>! Spreman/na za igru?
-              </p>
+              <p className="text-muted-foreground text-sm">Pozdrav, <strong>{name}</strong>! Spreman/na za igru?</p>
               <button
                 data-testid="button-welcome-start"
                 onClick={handleStart}
@@ -158,8 +149,7 @@ function AppContent() {
   const [location] = useLocation();
 
   useEffect(() => {
-    const name = getPlayerName();
-    if (!name) setShowWelcome(true);
+    if (!getPlayerName()) setShowWelcome(true);
     setReady(true);
   }, []);
 
@@ -182,8 +172,8 @@ function AppContent() {
                 <Route path="/" component={Home} />
                 <Route path="/zadaci" component={Tasks} />
                 <Route path="/napredak" component={Stats} />
-                <Route path="/profil" component={Profile} />
                 <Route path="/bedzevi" component={Badges} />
+                <Route path="/nagrade" component={Nagrade} />
                 <Route component={NotFound} />
               </Switch>
             </motion.div>
