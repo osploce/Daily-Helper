@@ -354,18 +354,14 @@ function AppContent() {
     <>
       <div className="min-h-screen bg-background pb-24">
         <div className="max-w-lg mx-auto px-4 pt-6">
-          <AnimatePresence mode="wait">
-            <motion.div key={location} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-              <Switch>
-                <Route path="/" component={Home} />
-                <Route path="/zadaci" component={Tasks} />
-                <Route path="/napredak" component={Stats} />
-                <Route path="/bedzevi" component={Badges} />
-                <Route path="/nagrade" component={Nagrade} />
-                <Route component={NotFound} />
-              </Switch>
-            </motion.div>
-          </AnimatePresence>
+          <Switch>
+            <Route path="/" component={Home} />
+            <Route path="/zadaci" component={Tasks} />
+            <Route path="/napredak" component={Stats} />
+            <Route path="/bedzevi" component={Badges} />
+            <Route path="/nagrade" component={Nagrade} />
+            <Route component={NotFound} />
+          </Switch>
         </div>
       </div>
       <NavBar />
