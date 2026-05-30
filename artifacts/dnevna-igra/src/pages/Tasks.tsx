@@ -2,7 +2,7 @@ import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2, Circle, Pencil, Trash2, Plus, Check, X,
-  HeartPulse, House, Users, Lightbulb, Dumbbell, Camera,
+  HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Printer,
 } from "lucide-react";
 import { CATEGORIES, CATEGORY_ICON_BG, Category, CUSTOM_CAT_BG_OPTIONS, CUSTOM_CAT_ICONS } from "@/lib/gameData";
 import {
@@ -144,6 +144,7 @@ function CategorySection({
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenamingCat(false); }}
+              onBlur={(e) => { if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) setTimeout(() => setRenamingCat(false), 150); }}
               autoFocus
             />
             <button onMouseDown={(e) => { e.preventDefault(); commitRename(); }}
@@ -192,8 +193,8 @@ function CategorySection({
                   autoFocus />
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-muted-foreground">Bodovi:</span>
-                  <input type="number" min="1" max="999" value={editingXp}
-                    onChange={(e) => setEditingXp(Math.max(1, Math.min(999, parseInt(e.target.value) || 1)))}
+                  <input type="number" min="0" max="100" value={editingXp}
+                    onChange={(e) => setEditingXp(Math.max(0, Math.min(100, parseInt(e.target.value) || 0)))}
                     className="w-16 border border-input rounded-lg px-2 py-1 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
                   <button onMouseDown={(e) => { e.preventDefault(); commitEdit(task.id); }}
                     className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
@@ -231,17 +232,19 @@ function CategorySection({
 
       {/* Add task */}
       {addingTask ? (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-card-border rounded-2xl p-3 space-y-2 shadow-sm">
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+          className="bg-card border border-card-border rounded-2xl p-3 space-y-2 shadow-sm"
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) { setAddingTask(false); setNewTaskLabel(""); setNewTaskXp(10); } }}>
           <input data-testid={`input-new-task-${catId}`}
             className="w-full border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-            placeholder="Naziv novog zadatka." value={newTaskLabel}
+            placeholder="Naziv novog zadatka" value={newTaskLabel}
             onChange={(e) => setNewTaskLabel(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAddingTask(false); setNewTaskLabel(""); } }}
             autoFocus />
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-muted-foreground">Bodovi:</span>
-            <input type="number" min="1" max="999" value={newTaskXp}
-              onChange={(e) => setNewTaskXp(Math.max(1, Math.min(999, parseInt(e.target.value) || 1)))}
+            <input type="number" min="0" max="100" value={newTaskXp}
+              onChange={(e) => setNewTaskXp(Math.max(0, Math.min(100, parseInt(e.target.value) || 0)))}
               className="w-16 border border-input rounded-lg px-2 py-1 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
             <button onMouseDown={(e) => { e.preventDefault(); handleAdd(); }}
               className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
@@ -373,6 +376,34 @@ export default function Tasks() {
   const totalTasks = effectiveTasks.length;
   const doneCount = completed.filter((id) => effectiveTasks.some((t) => t.id === id)).length;
 
+  function handlePrint() {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("hr-HR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const allCats = [
+      ...BUILT_IN.filter((cat) => !deletedBuiltIn.includes(cat)).map((cat) => ({
+        id: cat, label: builtInLabels[cat] ?? CATEGORIES[cat].label,
+      })),
+      ...customCats.map((cat) => ({ id: cat.id, label: cat.label })),
+    ];
+    const sections = allCats.map((cat) => {
+      const tasks = effectiveTasks.filter((t) => t.category === cat.id);
+      if (tasks.length === 0) return "";
+      const rows = tasks.map((t) => {
+        const isDone = completed.includes(t.id);
+        return `<tr><td style="padding:6px 4px;font-size:18px">${isDone ? "☑" : "☐"}</td><td style="padding:6px 8px;font-size:14px;${isDone ? "color:#888;text-decoration:line-through" : ""}">${t.label}</td><td style="padding:6px 4px;font-size:12px;color:#999">+${t.xp}</td></tr>`;
+      }).join("");
+      return `<div style="margin-bottom:20px"><h3 style="font-size:15px;font-weight:bold;margin-bottom:6px;padding-bottom:4px;border-bottom:2px solid #e5e5e5">${cat.label}</h3><table style="width:100%;border-collapse:collapse">${rows}</table></div>`;
+    }).join("");
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zadaci — Daily Helper</title>
+    <style>body{font-family:sans-serif;padding:24px;max-width:600px;margin:0 auto}@media print{body{padding:10px}}</style></head><body>
+    <p style="font-size:12px;color:#aaa;text-align:right">${dateStr}</p>
+    <h1 style="font-size:22px;margin-bottom:4px">Današnji zadaci</h1>
+    <p style="color:#666;font-size:13px;margin-bottom:20px">${doneCount}/${totalTasks} završeno</p>
+    ${sections}</body></html>`;
+    const w = window.open("", "_blank");
+    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400); }
+  }
+
   return (
     <div className="space-y-6 relative">
       <AnimatePresence>
@@ -388,9 +419,15 @@ export default function Tasks() {
         ))}
       </AnimatePresence>
 
-      <div>
-        <h2 className="text-2xl font-bold">Današnji zadaci</h2>
-        <p className="text-muted-foreground text-base mt-0.5">{doneCount}/{totalTasks} završeno</p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Današnji zadaci</h2>
+          <p className="text-muted-foreground text-base mt-0.5">{doneCount}/{totalTasks} završeno</p>
+        </div>
+        <button onClick={handlePrint} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60 mt-1">
+          <Printer className="w-3.5 h-3.5" />
+          Ispiši
+        </button>
       </div>
 
       <AnimatePresence>

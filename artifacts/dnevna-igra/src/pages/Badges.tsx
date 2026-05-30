@@ -88,19 +88,45 @@ function ConfirmDialog({ onConfirm, onCancel }: { onConfirm: () => void; onCance
   );
 }
 
-function handlePrint(earnedIds: string[], allLabels: { id: string; label: string; description: string }[], playerName: string) {
+const ICON_EMOJI: Record<string, string> = {
+  star: "⭐", "check-circle": "✅", award: "🎖️", trophy: "🏆",
+  flame: "🔥", zap: "⚡", crown: "👑", heart: "❤️", users: "👥",
+  home: "🏠", brain: "🧠", activity: "📊", gem: "💎", briefcase: "💼",
+  sparkles: "✨", shield: "🛡️", rocket: "🚀",
+};
+
+const BADGE_BG_COLORS = [
+  "#fef9c3","#dcfce7","#dbeafe","#f3e8ff","#ffe4e6",
+  "#fef3c7","#e0f2fe","#ecfdf5","#fdf4ff","#fff7ed",
+  "#fce7f3","#d1fae5","#ede9fe","#fef2f2","#f0fdf4",
+  "#fff1f2","#f0f9ff","#fafaf9","#fffbeb","#f5f3ff",
+];
+const BADGE_BORDER_COLORS = [
+  "#fbbf24","#34d399","#60a5fa","#a78bfa","#fb7185",
+  "#f59e0b","#38bdf8","#6ee7b7","#e879f9","#fb923c",
+  "#f472b6","#4ade80","#818cf8","#f87171","#86efac",
+  "#fda4af","#7dd3fc","#d6d3d1","#fcd34d","#c084fc",
+];
+
+function handlePrint(earnedIds: string[], allLabels: { id: string; label: string; description: string; icon?: string }[], playerName: string) {
   const earned = allLabels.filter((b) => earnedIds.includes(b.id));
+  const badgeHtml = earned.map((b, i) => {
+    const emoji = ICON_EMOJI[b.icon ?? "star"] ?? "⭐";
+    const bg = BADGE_BG_COLORS[i % BADGE_BG_COLORS.length];
+    const border = BADGE_BORDER_COLORS[i % BADGE_BORDER_COLORS.length];
+    return `<div class="badge" style="border-color:${border}"><div class="icon" style="background:${bg}">${emoji}</div><div class="label">${b.label}</div><div class="desc">${b.description}</div></div>`;
+  }).join("");
   const html = `<!DOCTYPE html>
 <html lang="hr"><head><meta charset="UTF-8"/><title>Daily Helper App — Moji bedževi</title>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;padding:40px;background:#fff;color:#1e293b}
 h1{text-align:center;font-size:24px;margin-bottom:4px}.sub{text-align:center;color:#64748b;font-size:14px;margin-bottom:32px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.badge{border:2px solid #e2e8f0;border-radius:16px;padding:20px 12px;text-align:center}
-.icon{width:56px;height:56px;border-radius:12px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:28px;background:#fef3c7}
+.icon{width:60px;height:60px;border-radius:14px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:32px}
 .label{font-weight:bold;font-size:14px;margin-bottom:4px}.desc{font-size:11px;color:#64748b}
 .footer{text-align:center;margin-top:40px;color:#94a3b8;font-size:12px}@media print{body{padding:20px}}</style></head>
 <body><h1>🏆 Moji bedževi</h1>
 <p class="sub">Daily Helper App · ${playerName} · ${new Date().toLocaleDateString("hr-HR")}.</p>
-<div class="grid">${earned.map((b) => `<div class="badge"><div class="icon">★</div><div class="label">${b.label}</div><div class="desc">${b.description}</div></div>`).join("")}</div>
+<div class="grid">${badgeHtml}</div>
 <div class="footer">Ispisano iz Daily Helper App</div>
 <script>window.onload=()=>{window.print()};<\/script></body></html>`;
   const w = window.open("", "_blank");
@@ -187,8 +213,8 @@ export default function Badges() {
   ).length;
 
   const allBadgeLabels = [
-    ...visibleBuiltIn.map((b) => ({ id: b.id, label: customizations[b.id]?.label ?? b.label, description: customizations[b.id]?.description ?? b.description })),
-    ...customBadges.map((b) => ({ id: b.id, label: b.label, description: b.description })),
+    ...visibleBuiltIn.map((b) => ({ id: b.id, label: customizations[b.id]?.label ?? b.label, description: customizations[b.id]?.description ?? b.description, icon: b.icon })),
+    ...customBadges.map((b) => ({ id: b.id, label: b.label, description: b.description, icon: b.icon })),
   ];
 
   let colorIdx = 0;

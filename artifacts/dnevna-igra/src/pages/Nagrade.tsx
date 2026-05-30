@@ -128,7 +128,7 @@ function ConfirmDialog({ onConfirm, onCancel }: { onConfirm: () => void; onCance
 // ── MAIN PAGE ─────────────────────────────────────────────────────────────────
 
 export default function Nagrade() {
-  const [rewards, setRewards] = useState(() => getEffectiveRewards());
+  const [rewards, setRewards] = useState(() => [...getEffectiveRewards()].sort((a, b) => a.cost - b.cost));
   const [stats, setStats] = useState(getStats);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editState, setEditState] = useState<EditState>({ label: "", emoji: "", cost: "" });
@@ -143,7 +143,7 @@ export default function Nagrade() {
   const [history, setHistory] = useState<RedemptionRecord[]>(() => getRedemptionHistory());
 
   function refresh() {
-    setRewards(getEffectiveRewards());
+    setRewards([...getEffectiveRewards()].sort((a, b) => a.cost - b.cost));
     setStats(getStats());
     setHistory(getRedemptionHistory());
   }

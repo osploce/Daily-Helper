@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
+import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Palette, ChevronDown, ChevronUp, Type, ImagePlus } from "lucide-react";
+import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Palette, ChevronDown, ChevronUp, ImagePlus, Gift, Printer, ChevronRight } from "lucide-react";
 import {
   getPlayerName, setPlayerName, getStats, getTodayProgress, getTodayCompleted, getEffectiveTasks,
   getAvatar, setAvatar, getCustomAvatarImg, setCustomAvatarImg, getProfileBackground, setProfileBackground,
@@ -45,8 +46,45 @@ export default function Home() {
   const bgFileRef = useRef<HTMLInputElement>(null);
   const currentUser = getCurrentUser();
 
+  const [, setLocation] = useLocation();
   const level = getLevel(stats.totalXp);
   const todayCompleted = getTodayCompleted();
+
+  function handlePrint() {
+    const catTasks = getEffectiveTasks();
+    const done = getTodayCompleted();
+    const catRows = categoryList.map((cat) => {
+      const tasks = catTasks.filter((t) => t.category === cat);
+      const doneN = done.filter((id) => tasks.some((t) => t.id === id)).length;
+      const pct = tasks.length > 0 ? Math.round((doneN / tasks.length) * 100) : 0;
+      const info = CATEGORIES[cat];
+      return `<tr><td>${info.label}</td><td>${doneN}/${tasks.length}</td><td>${pct}%</td></tr>`;
+    }).join("");
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Daily Helper - Početna</title>
+    <style>body{font-family:sans-serif;padding:24px;max-width:600px;margin:0 auto}h1{font-size:22px;margin-bottom:4px}
+    .sub{color:#666;font-size:13px;margin-bottom:20px}.stats{display:flex;gap:16px;margin-bottom:20px}
+    .stat{background:#f5f5f5;padding:12px 16px;border-radius:10px;text-align:center}
+    .stat .val{font-size:24px;font-weight:900}.stat .lbl{font-size:11px;color:#888}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th{text-align:left;font-size:12px;color:#888;padding:6px 8px;border-bottom:2px solid #e5e5e5}
+    td{padding:8px;border-bottom:1px solid #f0f0f0;font-size:14px}
+    .date{font-size:12px;color:#aaa;text-align:right}
+    </style></head><body>
+    <p class="date">${dateStr}</p>
+    <h1>Pozdrav, ${playerName}!</h1>
+    <p class="sub">${level.label} — ${stats.totalXp} bodova (${level.progress}%)</p>
+    <div class="stats">
+      <div class="stat"><div class="val">${stats.currentStreak}</div><div class="lbl">Niz dana</div></div>
+      <div class="stat"><div class="val">${progress.completed}</div><div class="lbl">Danas</div></div>
+      <div class="stat"><div class="val">${stats.totalTasks}</div><div class="lbl">Ukupno</div></div>
+    </div>
+    <h2 style="font-size:16px;margin-bottom:8px">Današnje kategorije</h2>
+    <table><thead><tr><th>Kategorija</th><th>Izvršeno</th><th>%</th></tr></thead>
+    <tbody>${catRows}</tbody></table>
+    </body></html>`;
+    const w = window.open("", "_blank");
+    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400); }
+  }
 
   const rawDate = new Date().toLocaleDateString("hr-HR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const dateStr = rawDate.endsWith(".") ? rawDate : rawDate + ".";
@@ -418,7 +456,13 @@ export default function Home() {
 
       {/* ── CATEGORIES ── */}
       <div>
-        <h2 className="text-xl font-bold mb-3">Današnje kategorije</h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-xl font-bold">Današnje kategorije</h2>
+          <button onClick={handlePrint} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60">
+            <Printer className="w-3.5 h-3.5" />
+            Ispiši
+          </button>
+        </div>
         <div className="space-y-3">
           {categoryList.map((cat, idx) => {
             const catTasks = getEffectiveTasks().filter((t) => t.category === cat);
@@ -428,7 +472,8 @@ export default function Home() {
             const iconBg = CATEGORY_ICON_BG[cat];
             return (
               <motion.div key={cat} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + idx * 0.06 }}
-                className="bg-card border border-card-border rounded-2xl p-4 flex items-center gap-4 shadow-sm">
+                onClick={() => setLocation("/zadaci")}
+                className="bg-card border border-card-border rounded-2xl p-4 flex items-center gap-4 shadow-sm cursor-pointer hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]">
                 <div className={`w-11 h-11 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
                   {CATEGORY_ICONS[cat]}
                 </div>
@@ -441,6 +486,7 @@ export default function Home() {
                     <motion.div className={`h-full rounded-full ${iconBg}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6, ease: "easeOut", delay: 0.25 + idx * 0.06 }} />
                   </div>
                 </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
               </motion.div>
             );
           })}
@@ -455,7 +501,8 @@ export default function Home() {
         </motion.div>
       )}
 
-      <div className="bg-card border border-card-border rounded-2xl p-4 flex items-center justify-between shadow-sm">
+      <div onClick={() => setLocation("/bedzevi")}
+        className="bg-card border border-card-border rounded-2xl p-4 flex items-center justify-between shadow-sm cursor-pointer hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]">
         <div className="flex items-center gap-3">
           <Star className="w-6 h-6 text-yellow-500" />
           <div>
@@ -463,7 +510,22 @@ export default function Home() {
             <p className="text-xs text-muted-foreground">{stats.earnedBadges.length} osvoj.</p>
           </div>
         </div>
-        <span className="text-2xl font-black text-primary">{stats.earnedBadges.length}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-2xl font-black text-primary">{stats.earnedBadges.length}</span>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </div>
+      </div>
+
+      <div onClick={() => setLocation("/nagrade")}
+        className="bg-card border border-card-border rounded-2xl p-4 flex items-center justify-between shadow-sm cursor-pointer hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]">
+        <div className="flex items-center gap-3">
+          <Gift className="w-6 h-6 text-pink-500" />
+          <div>
+            <p className="font-bold text-base">Nagrade</p>
+            <p className="text-xs text-muted-foreground">{stats.totalXp} bod. raspoloživo</p>
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-muted-foreground" />
       </div>
     </div>
   );

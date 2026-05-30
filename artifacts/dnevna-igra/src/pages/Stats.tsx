@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { Printer } from "lucide-react";
 import { getDayHistory } from "@/lib/gameStorage";
 import { DayRecord } from "@/lib/gameStorage";
 
@@ -49,6 +50,52 @@ function EmptyState() {
       <p className="text-5xl mb-3">📊</p>
       <p className="font-bold text-base">Nema još podataka</p>
       <p className="text-sm mt-1">Počni završavati zadatke da vidiš napredak!</p>
+    </div>
+  );
+}
+
+function MonthCalendar({ bars }: { bars: { label: string; value: number; date: string }[] }) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+  const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+  const todayDay = now.getDate();
+  const dayMap = new Map(bars.map((b) => [parseInt(b.label), b.value]));
+  const maxVal = Math.max(...bars.map((b) => b.value), 1);
+
+  function cellClass(day: number) {
+    const val = dayMap.get(day) ?? 0;
+    if (day > todayDay) return "bg-muted/30 text-muted-foreground/30";
+    if (val === 0) return "bg-muted text-muted-foreground";
+    const r = val / maxVal;
+    if (r <= 0.25) return "bg-primary/20 text-primary";
+    if (r <= 0.5) return "bg-primary/45 text-primary";
+    if (r <= 0.75) return "bg-primary/70 text-white";
+    return "bg-primary text-primary-foreground";
+  }
+
+  return (
+    <div>
+      <div className="grid grid-cols-7 gap-1 mb-1.5">
+        {["Pon","Uto","Sri","Čet","Pet","Sub","Ned"].map((d) => (
+          <div key={d} className="text-center text-[9px] font-bold text-muted-foreground py-0.5">{d}</div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {Array.from({ length: startOffset }).map((_, i) => <div key={`e${i}`} />)}
+        {Array.from({ length: daysInMonth }).map((_, i) => {
+          const day = i + 1;
+          const val = dayMap.get(day) ?? 0;
+          return (
+            <div key={day} className={`aspect-square rounded-lg flex flex-col items-center justify-center leading-tight transition-all ${cellClass(day)}`}>
+              <span className="text-[10px] font-bold">{day}</span>
+              {val > 0 && day <= todayDay && <span className="text-[8px] opacity-75">{val}</span>}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -144,11 +191,43 @@ export default function Stats() {
 
   const currentBars = view === "tjedan" ? weekBars : view === "mjesec" ? monthBars : yearBars;
 
+  function handlePrint() {
+    const viewLabel = view === "tjedan" ? "Zadnjih 7 dana" : view === "mjesec" ? `${monthLabel}` : `Godina ${now.getFullYear()}.`;
+    const summary = summaryMap[view];
+    const bars = currentBars;
+    const dataRows = bars.map((b) => `<tr><td style="padding:5px 8px">${b.label}</td><td style="padding:5px 8px;font-weight:bold">${b.value}</td></tr>`).join("");
+    const actRows = [...history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20).map((rec) => {
+      const d = new Date(rec.date + "T12:00:00");
+      const pct = rec.total > 0 ? Math.round((rec.completed / rec.total) * 100) : 0;
+      return `<tr><td style="padding:5px 8px">${d.toLocaleDateString("hr-HR")}</td><td style="padding:5px 8px">${rec.completed}/${rec.total}</td><td style="padding:5px 8px">${pct}%</td><td style="padding:5px 8px">+${rec.xpEarned}</td></tr>`;
+    }).join("");
+    const summaryHtml = summary.map((s) => `<div style="background:#f5f5f5;padding:12px 16px;border-radius:10px;text-align:center;flex:1"><div style="font-size:24px;font-weight:900">${s.value}</div><div style="font-size:11px;color:#888">${s.label}</div></div>`).join("");
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Napredak — Daily Helper</title>
+    <style>body{font-family:sans-serif;padding:24px;max-width:600px;margin:0 auto}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:#888;padding:6px 8px;border-bottom:2px solid #e5e5e5}td{border-bottom:1px solid #f0f0f0;font-size:14px}@media print{body{padding:10px}}</style></head>
+    <body>
+    <h1 style="font-size:22px;margin-bottom:4px">Napredak</h1>
+    <p style="color:#666;font-size:13px;margin-bottom:16px">${viewLabel}</p>
+    <div style="display:flex;gap:12px;margin-bottom:20px">${summaryHtml}</div>
+    <h2 style="font-size:15px;margin-bottom:8px">Podaci</h2>
+    <table><thead><tr><th>Period</th><th>Završeno</th></tr></thead><tbody>${dataRows}</tbody></table>
+    <h2 style="font-size:15px;margin-top:20px;margin-bottom:8px">Nedavna aktivnost</h2>
+    <table><thead><tr><th>Datum</th><th>Zadaci</th><th>%</th><th>XP</th></tr></thead><tbody>${actRows}</tbody></table>
+    </body></html>`;
+    const w = window.open("", "_blank");
+    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400); }
+  }
+
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-2xl font-bold">Napredak</h2>
-        <p className="text-muted-foreground text-base mt-0.5">Praćenje tvoje aktivnosti</p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Napredak</h2>
+          <p className="text-muted-foreground text-base mt-0.5">Praćenje tvoje aktivnosti</p>
+        </div>
+        <button onClick={handlePrint} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60 mt-1">
+          <Printer className="w-3.5 h-3.5" />
+          Ispiši
+        </button>
       </div>
 
       {/* Tab switcher */}
@@ -191,7 +270,9 @@ export default function Stats() {
           {view === "godina" && `Godina ${now.getFullYear()}.`}
         </p>
         {hasAnyData && currentBars.some((b) => b.value > 0) ? (
-          <BarChart bars={currentBars} maxVal={Math.max(...currentBars.map((b) => b.value), 1)} />
+          view === "mjesec"
+            ? <MonthCalendar bars={monthBars} />
+            : <BarChart bars={currentBars} maxVal={Math.max(...currentBars.map((b) => b.value), 1)} />
         ) : (
           <EmptyState />
         )}
