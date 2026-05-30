@@ -24,6 +24,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 const categoryList: Category[] = ["zdravlje", "dom", "socijalno", "um", "tijelo"];
 type BgTab = "boja" | "prijelaz" | "uzorak" | "slika";
 type EditTab = "profil" | "izgled" | "tema";
+type TemaSubTab = "tema" | "font" | "boja" | "velicina";
 
 export default function Home() {
   const [playerName, setNameState] = useState(() => getPlayerName() ?? "");
@@ -36,6 +37,7 @@ export default function Home() {
   const [theme, setThemeState] = useState(getAppTheme);
   const [editingProfile, setEditingProfile] = useState(false);
   const [editTab, setEditTab] = useState<EditTab>("profil");
+  const [temaSubTab, setTemaSubTab] = useState<TemaSubTab>("tema");
   const [editName, setEditName] = useState("");
   const [bgTab, setBgTab] = useState<BgTab>("boja");
   const [showUserSwitcher, setShowUserSwitcher] = useState(false);
@@ -332,12 +334,18 @@ export default function Home() {
                 {/* ── TAB: TEMA ── */}
                 {editTab === "tema" && (
                   <>
-                    {/* Teme (10 color combinations) */}
-                    <div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <Palette className="w-4 h-4 text-indigo-500" />
-                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Tema aplikacije</p>
-                      </div>
+                    {/* Sub-tab switcher */}
+                    <div className="flex rounded-xl overflow-hidden border border-input text-xs font-bold">
+                      {([["tema", "Tema"], ["font", "Font"], ["boja", "Boja teksta"], ["velicina", "Veličina"]] as [TemaSubTab, string][]).map(([tab, label]) => (
+                        <button key={tab} onClick={() => setTemaSubTab(tab)}
+                          className={`flex-1 py-2 transition-all ${temaSubTab === tab ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted/20"}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Teme */}
+                    {temaSubTab === "tema" && (
                       <div className="grid grid-cols-5 gap-2">
                         {THEME_COLORS.map((c) => (
                           <button key={c.id} title={c.label} onClick={() => changeTheme({ colorId: c.id })}
@@ -347,14 +355,10 @@ export default function Home() {
                           </button>
                         ))}
                       </div>
-                    </div>
+                    )}
 
                     {/* Font */}
-                    <div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <Type className="w-4 h-4 text-blue-500" />
-                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Font</p>
-                      </div>
+                    {temaSubTab === "font" && (
                       <div className="grid grid-cols-2 gap-2">
                         {THEME_FONTS.map((f) => (
                           <button key={f.id} onClick={() => changeTheme({ fontId: f.id })}
@@ -364,11 +368,10 @@ export default function Home() {
                           </button>
                         ))}
                       </div>
-                    </div>
+                    )}
 
                     {/* Boja teksta */}
-                    <div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Boja teksta na profilu</p>
+                    {temaSubTab === "boja" && (
                       <div className="flex flex-wrap gap-2">
                         {PROFILE_TEXT_COLORS.map((tc) => (
                           <button key={tc.id} title={tc.label} onClick={() => changeTextColor(tc.value)}
@@ -376,11 +379,10 @@ export default function Home() {
                             style={{ backgroundColor: tc.value, outline: tc.value === "#ffffff" ? "1px solid #e5e7eb" : undefined }} />
                         ))}
                       </div>
-                    </div>
+                    )}
 
-                    {/* Veličina fonta (accessibility) */}
-                    <div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Veličina teksta (px)</p>
+                    {/* Veličina teksta */}
+                    {temaSubTab === "velicina" && (
                       <div className="flex flex-wrap gap-2">
                         {FONT_SIZES.map((s) => (
                           <button key={s.id} onClick={() => changeTheme({ fontSizeId: s.id })}
@@ -389,8 +391,7 @@ export default function Home() {
                           </button>
                         ))}
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-1.5">Veće vrijednosti pomažu korisnicima s lošijim vidom.</p>
-                    </div>
+                    )}
                   </>
                 )}
               </div>
