@@ -80,7 +80,7 @@ function WelcomeFlow({ onDone }: { onDone: () => void }) {
             <motion.div key="s0" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="space-y-5">
               <div className="text-6xl">🌟</div>
               <h1 className="text-3xl font-bold">Dobrodošli u Daily Helper!</h1>
-              <p className="text-muted-foreground text-base leading-relaxed">Svakodnevni zadaci postaju igra. Skupljajte bodove, osvajajte bedževe i napredujte razinu po razinu!</p>
+              <p className="text-muted-foreground text-base leading-relaxed">Svakodnevni zadaci postaju igra... Skupljaj bedževe, osvoji bodove i zamijeni ih za nagrade!</p>
               <button data-testid="button-welcome-next" onClick={() => setStep(1)}
                 className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl text-lg hover:opacity-90 active:scale-95 transition-all shadow-md">
                 Počnimo!
