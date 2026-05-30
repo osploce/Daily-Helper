@@ -133,8 +133,13 @@ export function setProfileTextColor(color: string) {
 
 export function getAppTheme(): AppTheme {
   const raw = localStorage.getItem(sk("theme"));
-  if (raw) { try { return JSON.parse(raw) as AppTheme; } catch { /* ignore */ } }
-  return { fontId: "nunito", colorId: "amber" };
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as Partial<AppTheme>;
+      return { fontId: "nunito", colorId: "amber", fontSizeId: "16", ...parsed };
+    } catch { /* ignore */ }
+  }
+  return { fontId: "nunito", colorId: "amber", fontSizeId: "16" };
 }
 export function setAppTheme(theme: AppTheme) {
   localStorage.setItem(sk("theme"), JSON.stringify(theme));

@@ -34,6 +34,7 @@ export interface CustomCategoryDef {
 export interface AppTheme {
   fontId: string;
   colorId: string;
+  fontSizeId: string;
 }
 
 export const CATEGORIES: Record<Category, { label: string; color: string; lightBg: string; darkBg: string }> = {
@@ -137,6 +138,9 @@ export const AVATAR_OPTIONS = [
   { id: "fire", emoji: "🔥" }, { id: "crystal", emoji: "💎" }, { id: "robot", emoji: "🤖" },
   { id: "alien", emoji: "👽" }, { id: "superhero", emoji: "🦸" }, { id: "wizard", emoji: "🧙" },
   { id: "crown", emoji: "👑" }, { id: "lightning", emoji: "⚡" }, { id: "comet", emoji: "☄️" },
+  { id: "sunflower", emoji: "🌻" }, { id: "flamingo", emoji: "🦩" }, { id: "peacock", emoji: "🦚" },
+  { id: "dolphin", emoji: "🐬" }, { id: "penguin", emoji: "🐧" }, { id: "clover", emoji: "🍀" },
+  { id: "pumpkin", emoji: "🎃" },
 ];
 
 export const BG_PRESETS = [
@@ -170,25 +174,25 @@ export const PATTERN_PRESETS = [
   { id: "p2", label: "Dijagonale", value: "repeating-linear-gradient(45deg, transparent, transparent 8px, rgba(0,0,0,0.055) 8px, rgba(0,0,0,0.055) 9px) #fafaf8" },
   { id: "p3", label: "Rešetka", value: "repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 18px), repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 18px) #f9f9f9" },
   { id: "p4", label: "Dijamanti", value: "repeating-linear-gradient(45deg, rgba(100,100,220,0.06) 0px, rgba(100,100,220,0.06) 1px, transparent 1px, transparent 10px), repeating-linear-gradient(-45deg, rgba(100,100,220,0.06) 0px, rgba(100,100,220,0.06) 1px, transparent 1px, transparent 10px) #f5f0ff" },
-  { id: "p5", label: "Valovi", value: "repeating-linear-gradient(0deg, transparent, transparent 14px, rgba(0,100,180,0.06) 14px, rgba(0,100,180,0.06) 15px) #f0f8ff" },
+  { id: "p5", label: "Valovi", value: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='20'%3E%3Cpath d='M0 10 Q30 0 60 10 Q90 20 120 10' stroke='%230064b4' stroke-opacity='0.14' fill='none' stroke-width='1.8'/%3E%3C/svg%3E\") 0 0 / 120px 20px repeat #f0f8ff" },
   { id: "p6", label: "Zvjezdice", value: "radial-gradient(circle at 1px 1px, rgba(0,0,0,0.15) 1px, transparent 0) 0 0 / 20px 20px, radial-gradient(circle at 11px 11px, rgba(0,0,0,0.07) 1px, transparent 0) 0 0 / 20px 20px #fff9f0" },
-  { id: "p7", label: "Karo", value: "repeating-linear-gradient(45deg, rgba(0,0,0,0.03) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.03) 75%, rgba(0,0,0,0.03)), repeating-linear-gradient(45deg, rgba(0,0,0,0.03) 25%, #fafafa 25%, #fafafa 75%, rgba(0,0,0,0.03) 75%, rgba(0,0,0,0.03)) 0 0 / 20px 20px" },
+  { id: "p7", label: "Trokuti", value: "linear-gradient(60deg, rgba(100,100,200,0.07) 25%, transparent 25%) 0 0 / 20px 35px, linear-gradient(-60deg, rgba(100,100,200,0.07) 25%, transparent 25%) 0 0 / 20px 35px, linear-gradient(60deg, rgba(100,100,200,0.07) 25%, transparent 25%) 10px 17px / 20px 35px, linear-gradient(-60deg, rgba(100,100,200,0.07) 25%, transparent 25%) 10px 17px / 20px 35px #f5f3ff" },
   { id: "p8", label: "Horizontalne pruge", value: "repeating-linear-gradient(0deg, rgba(0,0,0,0.04) 0px, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 14px) #fff8f5" },
-  { id: "p9", label: "Dvostruke točke", value: "radial-gradient(circle at 10px 10px, rgba(180,100,180,0.1) 2px, transparent 2px) 0 0 / 20px 20px, radial-gradient(circle at 20px 20px, rgba(100,100,200,0.07) 1.5px, transparent 1.5px) 0 0 / 20px 20px #fdf9ff" },
+  { id: "p9", label: "Riblja koža", value: "radial-gradient(ellipse 100% 55% at 50% 0%, rgba(0,150,100,0.09) 0%, transparent 80%) 0 0 / 30px 15px, radial-gradient(ellipse 100% 55% at 50% 0%, rgba(0,150,100,0.09) 0%, transparent 80%) 15px 15px / 30px 15px #f0fff8" },
   { id: "p10", label: "Mreža", value: "linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px), linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px) 0 0 / 100px 100px, 0 0 / 50px 50px, 0 0 / 10px 10px, 0 0 / 10px 10px #f8f9fa" },
 ];
 
 export const PROFILE_TEXT_COLORS = [
-  { id: "auto", label: "Automatski", value: "" },
-  { id: "white", label: "Bijela", value: "#ffffff", swatch: "#ffffff" },
-  { id: "dark", label: "Tamna", value: "#0d2b36", swatch: "#0d2b36" },
-  { id: "black", label: "Crna", value: "#111111", swatch: "#111111" },
-  { id: "amber", label: "Zlatna", value: "#d97706", swatch: "#d97706" },
-  { id: "blue", label: "Plava", value: "#1d4ed8", swatch: "#1d4ed8" },
-  { id: "green", label: "Zelena", value: "#065f46", swatch: "#065f46" },
-  { id: "purple", label: "Ljubičasta", value: "#6d28d9", swatch: "#6d28d9" },
-  { id: "rose", label: "Ružičasta", value: "#be123c", swatch: "#be123c" },
-  { id: "orange", label: "Narančasta", value: "#c2410c", swatch: "#c2410c" },
+  { id: "black", label: "Crna", value: "#111111" },
+  { id: "darkgray", label: "Tamno siva", value: "#374151" },
+  { id: "gray", label: "Siva", value: "#6b7280" },
+  { id: "white", label: "Bijela", value: "#ffffff" },
+  { id: "red", label: "Crvena", value: "#dc2626" },
+  { id: "orange", label: "Narančasta", value: "#f97316" },
+  { id: "yellow", label: "Žuta", value: "#ca8a04" },
+  { id: "green", label: "Zelena", value: "#16a34a" },
+  { id: "blue", label: "Plava", value: "#2563eb" },
+  { id: "purple", label: "Ljubičasta", value: "#7c3aed" },
 ];
 
 export const THEME_FONTS = [
@@ -204,12 +208,25 @@ export const THEME_FONTS = [
   { id: "courier", label: "Courier New", value: "'Courier New', Courier, monospace" },
 ];
 
+export const FONT_SIZES = [
+  { id: "11", label: "11", value: "11px" },
+  { id: "12", label: "12", value: "12px" },
+  { id: "13", label: "13", value: "13px" },
+  { id: "14", label: "14", value: "14px" },
+  { id: "15", label: "15", value: "15px" },
+  { id: "16", label: "16", value: "16px" },
+  { id: "18", label: "18", value: "18px" },
+  { id: "20", label: "20", value: "20px" },
+  { id: "22", label: "22", value: "22px" },
+  { id: "24", label: "24", value: "24px" },
+];
+
 export const THEME_COLORS = [
   { id: "amber", label: "Zlatna", swatch: "#f59e0b", primary: "42 100% 55%", foreground: "194 82% 16%", bg: "40 33% 97%", card: "0 0% 100%" },
   { id: "ocean", label: "Oceanska", swatch: "#3b82f6", primary: "217 91% 60%", foreground: "0 0% 100%", bg: "210 40% 96%", card: "210 20% 99%" },
   { id: "forest", label: "Šumska", swatch: "#10b981", primary: "160 84% 39%", foreground: "0 0% 100%", bg: "150 30% 96%", card: "150 15% 99%" },
   { id: "lavender", label: "Lavanda", swatch: "#8b5cf6", primary: "263 70% 60%", foreground: "0 0% 100%", bg: "263 25% 97%", card: "0 0% 100%" },
-  { id: "coral", label: "Koraljina", swatch: "#f43f5e", primary: "347 77% 55%", foreground: "0 0% 100%", bg: "347 30% 97%", card: "0 0% 100%" },
+  { id: "coral", label: "Koralna", swatch: "#f43f5e", primary: "347 77% 55%", foreground: "0 0% 100%", bg: "347 30% 97%", card: "0 0% 100%" },
   { id: "orange", label: "Narančasta", swatch: "#f97316", primary: "25 95% 53%", foreground: "0 0% 100%", bg: "25 40% 97%", card: "0 0% 100%" },
   { id: "teal", label: "Tirkizna", swatch: "#14b8a6", primary: "173 80% 40%", foreground: "0 0% 100%", bg: "173 25% 96%", card: "173 10% 99%" },
   { id: "indigo", label: "Indigo", swatch: "#6366f1", primary: "239 84% 67%", foreground: "0 0% 100%", bg: "239 25% 97%", card: "0 0% 100%" },

@@ -83,7 +83,7 @@ function WelcomeFlow({ onDone }: { onDone: () => void }) {
               <p className="text-muted-foreground text-base leading-relaxed">Svakodnevni zadaci postaju igra... Skupljaj bedževe, osvoji bodove i zamijeni ih za nagrade!</p>
               <button data-testid="button-welcome-next" onClick={() => setStep(1)}
                 className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl text-lg hover:opacity-90 active:scale-95 transition-all shadow-md">
-                Počnimo!
+                Kreni!
               </button>
             </motion.div>
           )}
@@ -256,7 +256,7 @@ export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; 
                     className={`w-full flex items-center gap-3 rounded-2xl border-2 px-4 py-3 transition-all ${isCurrent ? "border-emerald-400 bg-emerald-50" : isSelected ? "border-primary bg-primary/10" : "border-card-border hover:border-muted-foreground"}`}>
                     <span className="text-2xl">{avo.emoji}</span>
                     <span className="font-bold">{u.name}</span>
-                    {isCurrent && <span className="ml-auto text-xs font-bold text-emerald-600">Aktivni</span>}
+                    {isCurrent && <span className="ml-auto text-xs font-bold text-emerald-600">Aktivan</span>}
                     {!isCurrent && u.password && <span className="ml-auto text-xs text-muted-foreground">🔒</span>}
                   </button>
                 );
