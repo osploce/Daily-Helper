@@ -173,6 +173,7 @@ interface TaskOverrides {
   deletedIds: string[];
   editedLabels: Record<string, string>;
   customTasks: CustomTask[];
+  xpOverrides?: Record<string, number>;
 }
 
 function getOverrides(): TaskOverrides {
@@ -184,17 +185,62 @@ function saveOverrides(o: TaskOverrides) {
   localStorage.setItem(sk("task_overrides"), JSON.stringify(o));
 }
 
+// ── BUILT-IN CATEGORY OVERRIDES ───────────────────────────────────────────────
+
+interface BuiltInCatOverride { label?: string; deleted?: boolean; }
+
+function getBuiltInCatOverrides(): Record<string, BuiltInCatOverride> {
+  const raw = localStorage.getItem(sk("builtin_cat_overrides"));
+  if (raw) { try { return JSON.parse(raw) as Record<string, BuiltInCatOverride>; } catch { /* ignore */ } }
+  return {};
+}
+function saveBuiltInCatOverrides(o: Record<string, BuiltInCatOverride>) {
+  localStorage.setItem(sk("builtin_cat_overrides"), JSON.stringify(o));
+}
+
+export function getDeletedBuiltInCategories(): string[] {
+  const o = getBuiltInCatOverrides();
+  return Object.entries(o).filter(([, v]) => v.deleted).map(([k]) => k);
+}
+
+export function getBuiltInCategoryLabel(catId: string): string | null {
+  return getBuiltInCatOverrides()[catId]?.label ?? null;
+}
+
+export function renameBuiltInCategory(catId: string, label: string) {
+  const o = getBuiltInCatOverrides();
+  o[catId] = { ...(o[catId] ?? {}), label };
+  saveBuiltInCatOverrides(o);
+}
+
+export function deleteBuiltInCategory(catId: string) {
+  const o = getBuiltInCatOverrides();
+  o[catId] = { ...(o[catId] ?? {}), deleted: true };
+  saveBuiltInCatOverrides(o);
+  // also hide all predefined tasks in this category
+  const ov = getOverrides();
+  for (const t of TASKS) {
+    if (t.category === catId && !ov.deletedIds.includes(t.id)) ov.deletedIds.push(t.id);
+  }
+  saveOverrides(ov);
+}
+
 export function getEffectiveTasks(): TaskDef[] {
   const o = getOverrides();
-  const predefined = TASKS.filter((t) => !o.deletedIds.includes(t.id)).map((t) => ({
-    ...t, label: o.editedLabels[t.id] ?? t.label,
-  }));
+  const deletedCats = getDeletedBuiltInCategories();
+  const predefined = TASKS
+    .filter((t) => !o.deletedIds.includes(t.id) && !deletedCats.includes(t.category))
+    .map((t) => ({
+      ...t,
+      label: o.editedLabels[t.id] ?? t.label,
+      xp: (o.xpOverrides ?? {})[t.id] ?? t.xp,
+    }));
   return [...predefined, ...o.customTasks];
 }
 
-export function addCustomTask(label: string, category: string): CustomTask {
+export function addCustomTask(label: string, category: string, xp = 10): CustomTask {
   const o = getOverrides();
-  const task: CustomTask = { id: `custom_${Date.now()}`, label, category, xp: 10 };
+  const task: CustomTask = { id: `custom_${Date.now()}`, label, category, xp };
   o.customTasks.push(task);
   saveOverrides(o);
   return task;
@@ -221,6 +267,18 @@ export function editTaskLabel(taskId: string, newLabel: string) {
   saveOverrides(o);
 }
 
+export function editTaskXp(taskId: string, xp: number) {
+  const o = getOverrides();
+  if (taskId.startsWith("custom_")) {
+    const t = o.customTasks.find((t) => t.id === taskId);
+    if (t) t.xp = xp;
+  } else {
+    if (!o.xpOverrides) o.xpOverrides = {};
+    o.xpOverrides[taskId] = xp;
+  }
+  saveOverrides(o);
+}
+
 // ── CUSTOM CATEGORIES ─────────────────────────────────────────────────────────
 
 export function getCustomCategories(): CustomCategoryDef[] {
@@ -234,6 +292,12 @@ export function addCustomCategory(label: string, emoji: string, bgClass: string)
   cats.push(cat);
   localStorage.setItem(sk("custom_cats"), JSON.stringify(cats));
   return cat;
+}
+export function renameCustomCategory(id: string, label: string) {
+  const cats = getCustomCategories();
+  const cat = cats.find((c) => c.id === id);
+  if (cat) cat.label = label;
+  localStorage.setItem(sk("custom_cats"), JSON.stringify(cats));
 }
 export function deleteCustomCategory(id: string) {
   const cats = getCustomCategories().filter((c) => c.id !== id);

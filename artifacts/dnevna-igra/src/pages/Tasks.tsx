@@ -1,11 +1,15 @@
 import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, Circle, Pencil, Trash2, Plus, Check, X, HeartPulse, House, Users, Lightbulb, Dumbbell } from "lucide-react";
+import {
+  CheckCircle2, Circle, Pencil, Trash2, Plus, Check, X,
+  HeartPulse, House, Users, Lightbulb, Dumbbell, Camera,
+} from "lucide-react";
 import { CATEGORIES, CATEGORY_ICON_BG, Category, CUSTOM_CAT_BG_OPTIONS, CUSTOM_CAT_ICONS } from "@/lib/gameData";
 import {
   getEffectiveTasks, getTodayCompleted, completeTask,
-  addCustomTask, deleteTask, editTaskLabel,
-  getCustomCategories, addCustomCategory, deleteCustomCategory,
+  addCustomTask, deleteTask, editTaskLabel, editTaskXp,
+  getCustomCategories, addCustomCategory, deleteCustomCategory, renameCustomCategory,
+  getDeletedBuiltInCategories, getBuiltInCategoryLabel, renameBuiltInCategory, deleteBuiltInCategory,
 } from "@/lib/gameStorage";
 import type { CustomCategoryDef } from "@/lib/gameData";
 
@@ -19,53 +23,86 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   tijelo: <Dumbbell className="w-5 h-5 text-white" />,
 };
 
+type PendingDelete =
+  | { type: "task"; id: string }
+  | { type: "customCat"; id: string }
+  | { type: "builtinCat"; id: string };
+
 interface XpFloat { id: string; xp: number; bonus: number }
 
-function CategorySection({
-  catId, catLabel, catIcon, catBg, isCustom = false, onDeleteCategory,
-  effectiveTasks, completed, onComplete, onDeleteTask, onEditTask, onAddTask,
-}: {
-  catId: string; catLabel: string; catIcon: React.ReactNode; catBg: string;
-  isCustom?: boolean; onDeleteCategory?: () => void;
+function CatIcon({ emoji, bgClass, size = "sm" }: { emoji: string; bgClass?: string; size?: "sm" | "md" }) {
+  const dim = size === "md" ? "w-9 h-9 text-lg" : "w-5 h-5 text-base";
+  if (emoji.startsWith("data:")) {
+    return <img src={emoji} alt="" className={`${size === "md" ? "w-9 h-9" : "w-5 h-5"} rounded-full object-cover`} />;
+  }
+  if (bgClass) {
+    return (
+      <div className={`${size === "md" ? "w-9 h-9" : "w-9 h-9"} rounded-xl ${bgClass} flex items-center justify-center text-lg`}>
+        {emoji}
+      </div>
+    );
+  }
+  return <span className={dim}>{emoji}</span>;
+}
+
+interface CategorySectionProps {
+  catId: string;
+  catLabel: string;
+  catIcon: React.ReactNode;
+  catBg: string;
+  canRename?: boolean;
+  canDelete?: boolean;
+  onRenameCategory?: (label: string) => void;
+  onDeleteCategory?: () => void;
   effectiveTasks: ReturnType<typeof getEffectiveTasks>;
   completed: string[];
   onComplete: (id: string) => void;
   onDeleteTask: (id: string) => void;
-  onEditTask: (id: string, label: string) => void;
-  onAddTask: (label: string, cat: string) => void;
-}) {
+  onEditTask: (id: string, label: string, xp: number) => void;
+  onAddTask: (label: string, cat: string, xp: number) => void;
+}
+
+function CategorySection({
+  catId, catLabel, catIcon, catBg,
+  canRename, canDelete, onRenameCategory, onDeleteCategory,
+  effectiveTasks, completed, onComplete, onDeleteTask, onEditTask, onAddTask,
+}: CategorySectionProps) {
   const catTasks = effectiveTasks.filter((t) => t.category === catId);
   const catDone = completed.filter((id) => catTasks.some((t) => t.id === id)).length;
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState("");
+  const [editingXp, setEditingXp] = useState(10);
   const [addingTask, setAddingTask] = useState(false);
   const [newTaskLabel, setNewTaskLabel] = useState("");
+  const [newTaskXp, setNewTaskXp] = useState(10);
+  const [renamingCat, setRenamingCat] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
   const editLabelRef = useRef(editingLabel);
   editLabelRef.current = editingLabel;
 
-  function startEdit(taskId: string, currentLabel: string) {
+  function startEdit(taskId: string, currentLabel: string, currentXp: number) {
     setEditingId(taskId);
     setEditingLabel(currentLabel);
+    setEditingXp(currentXp);
   }
 
-  function commitEdit(taskId: string, label: string) {
-    const trimmed = label.trim();
-    if (trimmed) onEditTask(taskId, trimmed);
+  function commitEdit(taskId: string) {
+    const trimmed = editingLabel.trim();
+    if (trimmed) onEditTask(taskId, trimmed, editingXp);
     setEditingId(null);
     setEditingLabel("");
   }
 
   function cancelEdit() { setEditingId(null); setEditingLabel(""); }
 
-  /** Auto-save when input loses focus (click outside) */
   function handleInputBlur(taskId: string) {
     const capturedLabel = editLabelRef.current;
     setTimeout(() => {
       setEditingId((curr) => {
         if (curr === taskId) {
           const trimmed = capturedLabel.trim();
-          if (trimmed) onEditTask(taskId, trimmed);
+          if (trimmed) onEditTask(taskId, trimmed, editingXp);
           setEditingLabel("");
           return null;
         }
@@ -77,9 +114,21 @@ function CategorySection({
   function handleAdd() {
     const trimmed = newTaskLabel.trim();
     if (!trimmed) return;
-    onAddTask(trimmed, catId);
+    onAddTask(trimmed, catId, newTaskXp);
     setNewTaskLabel("");
+    setNewTaskXp(10);
     setAddingTask(false);
+  }
+
+  function startRename() {
+    setRenameValue(catLabel);
+    setRenamingCat(true);
+  }
+
+  function commitRename() {
+    const trimmed = renameValue.trim();
+    if (trimmed && onRenameCategory) onRenameCategory(trimmed);
+    setRenamingCat(false);
   }
 
   return (
@@ -87,12 +136,40 @@ function CategorySection({
       {/* Category header */}
       <div className="flex items-center gap-3 mb-1">
         <div className={`w-9 h-9 rounded-xl ${catBg} flex items-center justify-center shrink-0`}>{catIcon}</div>
-        <h3 className="text-base font-bold flex-1">{catLabel}</h3>
-        <span className="text-sm font-semibold text-muted-foreground">{catDone}/{catTasks.length}</span>
-        {isCustom && onDeleteCategory && (
-          <button onClick={onDeleteCategory} className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition" title="Ukloni kategoriju">
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+
+        {renamingCat ? (
+          <div className="flex items-center gap-1.5 flex-1">
+            <input
+              className="flex-1 border border-input rounded-xl px-2 py-1 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenamingCat(false); }}
+              autoFocus
+            />
+            <button onMouseDown={(e) => { e.preventDefault(); commitRename(); }}
+              className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
+              <Check className="w-3.5 h-3.5" />
+            </button>
+            <button onMouseDown={(e) => { e.preventDefault(); setRenamingCat(false); }}
+              className="w-7 h-7 rounded-lg bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <h3 className="text-base font-bold flex-1">{catLabel}</h3>
+            <span className="text-sm font-semibold text-muted-foreground">{catDone}/{catTasks.length}</span>
+            {canRename && (
+              <button onClick={startRename} className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition" title="Preimenuj">
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {canDelete && onDeleteCategory && (
+              <button onClick={onDeleteCategory} className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition" title="Ukloni kategoriju">
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </>
         )}
       </div>
 
@@ -103,28 +180,31 @@ function CategorySection({
 
         return (
           <motion.div key={task.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
-            className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition-all shadow-sm ${isDone ? "bg-emerald-50 border-emerald-200" : "bg-card border-card-border"}`}>
+            className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 transition-all shadow-sm ${isDone ? "bg-emerald-50 border-emerald-200" : "bg-card border-card-border"}`}>
             {isEditing ? (
-              <>
+              <div className="flex-1 flex flex-col gap-1.5">
                 <input data-testid={`input-edit-task-${task.id}`}
-                  className="flex-1 border border-input rounded-xl px-3 py-1.5 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full border border-input rounded-xl px-3 py-1.5 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
                   value={editingLabel}
                   onChange={(e) => setEditingLabel(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") { e.preventDefault(); commitEdit(task.id, editingLabel); }
-                    if (e.key === "Escape") cancelEdit();
-                  }}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitEdit(task.id); } if (e.key === "Escape") cancelEdit(); }}
                   onBlur={() => handleInputBlur(task.id)}
                   autoFocus />
-                <button onMouseDown={(e) => { e.preventDefault(); commitEdit(task.id, editingLabel); }}
-                  className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
-                  <Check className="w-4 h-4" />
-                </button>
-                <button onMouseDown={(e) => { e.preventDefault(); cancelEdit(); }}
-                  className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
-                  <X className="w-4 h-4" />
-                </button>
-              </>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-muted-foreground">Bodovi:</span>
+                  <input type="number" min="1" max="999" value={editingXp}
+                    onChange={(e) => setEditingXp(Math.max(1, Math.min(999, parseInt(e.target.value) || 1)))}
+                    className="w-16 border border-input rounded-lg px-2 py-1 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
+                  <button onMouseDown={(e) => { e.preventDefault(); commitEdit(task.id); }}
+                    className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
+                    <Check className="w-4 h-4" />
+                  </button>
+                  <button onMouseDown={(e) => { e.preventDefault(); cancelEdit(); }}
+                    className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
             ) : (
               <>
                 <button data-testid={`task-btn-${task.id}`} onClick={() => !isDone && onComplete(task.id)} disabled={isDone}
@@ -134,7 +214,7 @@ function CategorySection({
                 <span className={`flex-1 text-sm font-semibold leading-snug ${isDone ? "line-through text-muted-foreground" : ""}`}>{task.label}</span>
                 {!isDone && <span className="text-[10px] font-bold text-primary bg-primary/10 rounded-full px-1.5 py-0.5 shrink-0">+{task.xp}</span>}
                 {!isDone && (
-                  <button data-testid={`button-edit-task-${task.id}`} onClick={() => startEdit(task.id, task.label)}
+                  <button data-testid={`button-edit-task-${task.id}`} onClick={() => startEdit(task.id, task.label, task.xp)}
                     className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition shrink-0">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -151,18 +231,27 @@ function CategorySection({
 
       {/* Add task */}
       {addingTask ? (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2">
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-card-border rounded-2xl p-3 space-y-2 shadow-sm">
           <input data-testid={`input-new-task-${catId}`}
-            className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-            placeholder="Naziv novog zadatka..." value={newTaskLabel} onChange={(e) => setNewTaskLabel(e.target.value)}
+            className="w-full border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+            placeholder="Naziv novog zadatka." value={newTaskLabel}
+            onChange={(e) => setNewTaskLabel(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAddingTask(false); setNewTaskLabel(""); } }}
             autoFocus />
-          <button onMouseDown={(e) => { e.preventDefault(); handleAdd(); }} className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
-            <Check className="w-4 h-4" />
-          </button>
-          <button onMouseDown={(e) => { e.preventDefault(); setAddingTask(false); setNewTaskLabel(""); }} className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">Bodovi:</span>
+            <input type="number" min="1" max="999" value={newTaskXp}
+              onChange={(e) => setNewTaskXp(Math.max(1, Math.min(999, parseInt(e.target.value) || 1)))}
+              className="w-16 border border-input rounded-lg px-2 py-1 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
+            <button onMouseDown={(e) => { e.preventDefault(); handleAdd(); }}
+              className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
+              <Check className="w-4 h-4" />
+            </button>
+            <button onMouseDown={(e) => { e.preventDefault(); setAddingTask(false); setNewTaskLabel(""); setNewTaskXp(10); }}
+              className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </motion.div>
       ) : (
         <button data-testid={`button-add-task-${catId}`} onClick={() => setAddingTask(true)}
@@ -175,23 +264,59 @@ function CategorySection({
   );
 }
 
+// ── CONFIRM DIALOG ────────────────────────────────────────────────────────────
+
+function ConfirmDialog({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6"
+      onClick={onCancel}>
+      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-card border border-card-border rounded-2xl p-6 w-full max-w-xs shadow-xl space-y-4">
+        <p className="font-bold text-base text-center">Sigurno želite izbrisati?</p>
+        <div className="flex gap-3">
+          <button onClick={onConfirm}
+            className="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm hover:bg-rose-600 active:scale-95 transition-all">
+            Da
+          </button>
+          <button onClick={onCancel}
+            className="flex-1 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 active:scale-95 transition-all">
+            Ne
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ── MAIN PAGE ─────────────────────────────────────────────────────────────────
+
 export default function Tasks() {
   const [effectiveTasks, setEffectiveTasks] = useState(getEffectiveTasks);
   const [completed, setCompleted] = useState<string[]>(getTodayCompleted);
   const [customCats, setCustomCats] = useState<CustomCategoryDef[]>(getCustomCategories);
+  const [deletedBuiltIn, setDeletedBuiltIn] = useState<string[]>(getDeletedBuiltInCategories);
+  const [builtInLabels, setBuiltInLabels] = useState<Record<string, string | null>>(() =>
+    Object.fromEntries(BUILT_IN.map((c) => [c, getBuiltInCategoryLabel(c)]))
+  );
   const [floats, setFloats] = useState<XpFloat[]>([]);
   const [celebrating, setCelebrating] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
   const [addingCategory, setAddingCategory] = useState(false);
   const [newCatLabel, setNewCatLabel] = useState("");
-  const [newCatEmoji, setNewCatEmoji] = useState("🌟");
+  const [newCatEmoji, setNewCatEmoji] = useState("📚");
   const [newCatBg, setNewCatBg] = useState("bg-violet-500");
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [showIconPicker, setShowIconPicker] = useState(false);
+  const catImgRef = useRef<HTMLInputElement>(null);
 
   function refresh() {
     setEffectiveTasks(getEffectiveTasks());
     setCompleted(getTodayCompleted());
     setCustomCats(getCustomCategories());
+    setDeletedBuiltIn(getDeletedBuiltInCategories());
+    setBuiltInLabels(Object.fromEntries(BUILT_IN.map((c) => [c, getBuiltInCategoryLabel(c)])));
   }
 
   const handleComplete = useCallback((taskId: string) => {
@@ -211,15 +336,38 @@ export default function Tasks() {
   }, [completed]);
 
   function handleDeleteTask(id: string) { deleteTask(id); refresh(); }
-  function handleEditTask(id: string, label: string) { editTaskLabel(id, label); refresh(); }
-  function handleAddTask(label: string, cat: string) { addCustomTask(label, cat); refresh(); }
+
+  function handleEditTask(id: string, label: string, xp: number) {
+    editTaskLabel(id, label);
+    editTaskXp(id, xp);
+    refresh();
+  }
+
+  function handleAddTask(label: string, cat: string, xp: number) { addCustomTask(label, cat, xp); refresh(); }
 
   function handleAddCategory() {
     const trimmed = newCatLabel.trim();
     if (!trimmed) return;
     addCustomCategory(trimmed, newCatEmoji, newCatBg);
-    setNewCatLabel(""); setNewCatEmoji("🌟"); setNewCatBg("bg-violet-500");
-    setAddingCategory(false); refresh();
+    setNewCatLabel(""); setNewCatEmoji("📚"); setNewCatBg("bg-violet-500");
+    setShowIconPicker(false); setAddingCategory(false); refresh();
+  }
+
+  function handleCatImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { setNewCatEmoji(reader.result as string); setShowIconPicker(false); };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
+  function confirmDelete() {
+    if (!pendingDelete) return;
+    if (pendingDelete.type === "task") handleDeleteTask(pendingDelete.id);
+    else if (pendingDelete.type === "builtinCat") { deleteBuiltInCategory(pendingDelete.id); refresh(); }
+    else { deleteCustomCategory(pendingDelete.id); refresh(); }
+    setPendingDelete(null);
   }
 
   const totalTasks = effectiveTasks.length;
@@ -228,9 +376,13 @@ export default function Tasks() {
   return (
     <div className="space-y-6 relative">
       <AnimatePresence>
+        {pendingDelete && <ConfirmDialog onConfirm={confirmDelete} onCancel={() => setPendingDelete(null)} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {floats.map((f) => (
           <motion.div key={f.id} initial={{ opacity: 1, y: 0, scale: 1 }} animate={{ opacity: 0, y: -60, scale: 1.2 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}
-            className="fixed top-24 right-6 z-50 pointer-events-none">
+            className="fixed top-24 right-6 z-40 pointer-events-none">
             <span className="bg-primary text-primary-foreground font-black text-2xl rounded-full px-4 py-1 shadow-lg">+{f.xp + f.bonus} bodova</span>
           </motion.div>
         ))}
@@ -250,46 +402,80 @@ export default function Tasks() {
         )}
       </AnimatePresence>
 
-      {BUILT_IN.map((cat) => (
-        <CategorySection key={cat} catId={cat} catLabel={CATEGORIES[cat].label} catIcon={CATEGORY_ICONS[cat]} catBg={CATEGORY_ICON_BG[cat]}
-          effectiveTasks={effectiveTasks} completed={completed}
-          onComplete={handleComplete} onDeleteTask={handleDeleteTask} onEditTask={handleEditTask} onAddTask={handleAddTask} />
-      ))}
+      {/* Built-in categories */}
+      {BUILT_IN.filter((cat) => !deletedBuiltIn.includes(cat)).map((cat) => {
+        const label = builtInLabels[cat] ?? CATEGORIES[cat].label;
+        return (
+          <CategorySection key={cat}
+            catId={cat} catLabel={label} catIcon={CATEGORY_ICONS[cat]} catBg={CATEGORY_ICON_BG[cat]}
+            canRename canDelete
+            onRenameCategory={(newLabel) => { renameBuiltInCategory(cat, newLabel); refresh(); }}
+            onDeleteCategory={() => setPendingDelete({ type: "builtinCat", id: cat })}
+            effectiveTasks={effectiveTasks} completed={completed}
+            onComplete={handleComplete}
+            onDeleteTask={(id) => setPendingDelete({ type: "task", id })}
+            onEditTask={handleEditTask} onAddTask={handleAddTask} />
+        );
+      })}
 
+      {/* Custom categories */}
       {customCats.map((cat) => (
-        <CategorySection key={cat.id} catId={cat.id} catLabel={cat.label} catIcon={<span className="text-lg">{cat.emoji}</span>} catBg={cat.bgClass}
-          isCustom onDeleteCategory={() => { deleteCustomCategory(cat.id); refresh(); }}
+        <CategorySection key={cat.id}
+          catId={cat.id}
+          catLabel={cat.label}
+          catIcon={cat.emoji.startsWith("data:")
+            ? <img src={cat.emoji} alt="" className="w-5 h-5 rounded-full object-cover" />
+            : <span className="text-lg">{cat.emoji}</span>}
+          catBg={cat.bgClass}
+          canRename canDelete
+          onRenameCategory={(newLabel) => { renameCustomCategory(cat.id, newLabel); refresh(); }}
+          onDeleteCategory={() => setPendingDelete({ type: "customCat", id: cat.id })}
           effectiveTasks={effectiveTasks} completed={completed}
-          onComplete={handleComplete} onDeleteTask={handleDeleteTask} onEditTask={handleEditTask} onAddTask={handleAddTask} />
+          onComplete={handleComplete}
+          onDeleteTask={(id) => setPendingDelete({ type: "task", id })}
+          onEditTask={handleEditTask} onAddTask={handleAddTask} />
       ))}
 
       {/* ── DODAJ KATEGORIJU ── */}
       <div className="border-t border-card-border pt-5">
         {addingCategory ? (
-          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-card-border rounded-2xl p-4 space-y-4 shadow-sm">
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            className="bg-card border border-card-border rounded-2xl p-4 space-y-4 shadow-sm">
             <p className="font-bold">Nova kategorija</p>
 
-            {/* Name + emoji trigger */}
+            {/* Name + icon trigger */}
             <div className="flex items-center gap-2">
-              <button onClick={() => setShowEmojiPicker((v) => !v)}
-                className="w-12 h-10 rounded-xl bg-muted text-2xl flex items-center justify-center border border-input hover:bg-muted/80 transition">
-                {newCatEmoji}
+              <button onClick={() => setShowIconPicker((v) => !v)}
+                className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
+                {newCatEmoji.startsWith("data:")
+                  ? <img src={newCatEmoji} alt="" className="w-full h-full object-cover" />
+                  : <span className="text-2xl">{newCatEmoji}</span>}
               </button>
               <input data-testid="input-new-category-label"
                 className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                placeholder="Naziv kategorije..." value={newCatLabel} onChange={(e) => setNewCatLabel(e.target.value)}
-                onKeyDown={(e) => e.key === "Escape" && setAddingCategory(false)} autoFocus />
+                placeholder="Naziv kategorije" value={newCatLabel}
+                onChange={(e) => setNewCatLabel(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && setAddingCategory(false)}
+                autoFocus />
             </div>
 
-            {/* Emoji picker */}
-            {showEmojiPicker && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
-                {CUSTOM_CAT_ICONS.map((em) => (
-                  <button key={em} onClick={() => { setNewCatEmoji(em); setShowEmojiPicker(false); }}
-                    className={`text-xl p-1.5 rounded-xl border-2 transition-all ${newCatEmoji === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
-                    {em}
-                  </button>
-                ))}
+            {/* Icon / image picker */}
+            {showIconPicker && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {CUSTOM_CAT_ICONS.map((em) => (
+                    <button key={em} onClick={() => { setNewCatEmoji(em); setShowIconPicker(false); }}
+                      className={`text-2xl p-2 rounded-xl border-2 transition-all ${newCatEmoji === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
+                      {em}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => catImgRef.current?.click()}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+                  <Camera className="w-4 h-4" />
+                  Odaberi sliku iz galerije
+                </button>
+                <input ref={catImgRef} type="file" accept="image/*" className="hidden" onChange={handleCatImageUpload} />
               </motion.div>
             )}
 
@@ -306,13 +492,17 @@ export default function Tasks() {
 
             {/* Preview + save/cancel */}
             <div className="flex items-center gap-3">
-              <div className={`w-9 h-9 rounded-xl ${newCatBg} flex items-center justify-center text-lg`}>{newCatEmoji}</div>
+              <div className={`w-9 h-9 rounded-xl ${newCatBg} flex items-center justify-center overflow-hidden shrink-0`}>
+                {newCatEmoji.startsWith("data:")
+                  ? <img src={newCatEmoji} alt="" className="w-full h-full object-cover" />
+                  : <span className="text-lg">{newCatEmoji}</span>}
+              </div>
               <span className="font-bold flex-1 truncate">{newCatLabel || "Naziv kategorije"}</span>
               <button data-testid="button-save-new-category" onClick={handleAddCategory}
                 className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
                 <Check className="w-5 h-5" />
               </button>
-              <button onClick={() => { setAddingCategory(false); setNewCatLabel(""); }}
+              <button onClick={() => { setAddingCategory(false); setNewCatLabel(""); setShowIconPicker(false); }}
                 className="w-9 h-9 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition">
                 <X className="w-5 h-5" />
               </button>
