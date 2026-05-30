@@ -1,13 +1,22 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Pencil, Trash2, Check, X, Gift, History, Printer, BarChart2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, X, Gift, History, Printer, BarChart2, Camera } from "lucide-react";
 import {
   getStats, getEffectiveRewards, addCustomReward, deleteReward, editReward, redeemReward,
   getRedemptionHistory, RedemptionRecord,
 } from "@/lib/gameStorage";
 import type { RewardDef } from "@/lib/gameData";
 
-const EMOJI_OPTIONS = ["🍫","🥤","🌿","🎵","🎮","📺","🛁","🛌","🎬","🍕","📚","🧘","🎁","🍰","🍦","🍹","🎉","🏖️","🎭","💆","🎪","🎡","🏆","💐","🍜","🎂","🛒","✈️","🌍","🧁"];
+const EMOJI_OPTIONS = [
+  "🍫","🥤","🌿","🎵","🎮","📺","🛁","🛌","🎬","🍕",
+  "📚","🧘","🎁","🍰","🍦","🍹","🎉","🏖️","🎪","🎡",
+  "🎠","🎢","🌈","⭐","🌟","🎈","🎀","🧸","🪁","🎭",
+  "🏅","🥇","🎖️","🌸","🦋","🐬","🐣","🦜","🌺","🍓",
+  "🍉","🍑","🍒","🥝","🎂","🧩","🎲","🎯","🎏","🧁",
+  "🌮","🍔","🍩","🍪","🥞","🥗","🍱","🎋","🌻","🦄",
+  "🐻","🐼","🐨","🐧","🦊","🐙","🐠","🦁","🚀","💎",
+  "💫","✨","🔮","👑","🌙","☀️","🎵","🎸","🎹","🎺",
+];
 
 interface EditState { label: string; emoji: string; cost: string }
 type MainTab = "nagrade" | "povijest";
@@ -15,9 +24,7 @@ type MainTab = "nagrade" | "povijest";
 function buildHistorySummary(history: RedemptionRecord[]) {
   const map: Record<string, { label: string; emoji: string; count: number; dates: string[] }> = {};
   for (const r of history) {
-    if (!map[r.rewardId]) {
-      map[r.rewardId] = { label: r.rewardLabel, emoji: r.rewardEmoji, count: 0, dates: [] };
-    }
+    if (!map[r.rewardId]) map[r.rewardId] = { label: r.rewardLabel, emoji: r.rewardEmoji, count: 0, dates: [] };
     map[r.rewardId].count += 1;
     map[r.rewardId].dates.push(r.date);
   }
@@ -27,54 +34,18 @@ function buildHistorySummary(history: RedemptionRecord[]) {
 function handlePrint(history: RedemptionRecord[]) {
   const sorted = [...history].sort((a, b) => b.timestamp - a.timestamp);
   const summary = buildHistorySummary(history);
-
-  const html = `<!DOCTYPE html>
-<html lang="hr">
-<head>
-  <meta charset="UTF-8">
-  <title>Iskorištene nagrade – Daily Helper</title>
-  <style>
-    body { font-family: Arial, sans-serif; padding: 32px; color: #111; }
-    h1 { font-size: 22px; margin-bottom: 4px; }
-    p.sub { color: #666; font-size: 13px; margin-bottom: 24px; }
-    h2 { font-size: 16px; margin: 20px 0 8px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; background: #f5f5f5; padding: 8px 10px; border: 1px solid #ddd; }
-    td { padding: 7px 10px; border: 1px solid #ddd; }
-    tr:nth-child(even) td { background: #fafafa; }
-    .badge { display: inline-block; background: #f0fdf4; color: #15803d; font-weight: bold; padding: 2px 8px; border-radius: 12px; font-size: 12px; }
-  </style>
-</head>
-<body>
-  <h1>🎁 Iskorištene nagrade – Daily Helper</h1>
-  <p class="sub">Ispisano: ${new Date().toLocaleDateString("hr-HR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-
-  <h2>Sažetak po nagradi</h2>
-  <table>
-    <thead><tr><th>Nagrada</th><th>Ukupno puta</th><th>Datumi</th></tr></thead>
-    <tbody>
-      ${summary.map(s => `<tr>
-        <td>${s.emoji} ${s.label}</td>
-        <td><span class="badge">${s.count}×</span></td>
-        <td>${s.dates.join(", ")}</td>
-      </tr>`).join("")}
-    </tbody>
-  </table>
-
-  <h2>Kronološki popis</h2>
-  <table>
-    <thead><tr><th>#</th><th>Nagrada</th><th>Datum</th></tr></thead>
-    <tbody>
-      ${sorted.map((r, i) => `<tr>
-        <td>${i + 1}</td>
-        <td>${r.rewardEmoji} ${r.rewardLabel}</td>
-        <td>${r.date}</td>
-      </tr>`).join("")}
-    </tbody>
-  </table>
-</body>
-</html>`;
-
+  const html = `<!DOCTYPE html><html lang="hr"><head><meta charset="UTF-8"><title>Iskorištene nagrade – Daily Helper</title>
+<style>body{font-family:Arial,sans-serif;padding:32px;color:#111}h1{font-size:22px;margin-bottom:4px}p.sub{color:#666;font-size:13px;margin-bottom:24px}
+h2{font-size:16px;margin:20px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;background:#f5f5f5;padding:8px 10px;border:1px solid #ddd}td{padding:7px 10px;border:1px solid #ddd}
+tr:nth-child(even) td{background:#fafafa}.badge{display:inline-block;background:#f0fdf4;color:#15803d;font-weight:bold;padding:2px 8px;border-radius:12px;font-size:12px}</style>
+</head><body><h1>🎁 Iskorištene nagrade – Daily Helper</h1>
+<p class="sub">Ispisano: ${new Date().toLocaleDateString("hr-HR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+<h2>Sažetak po nagradi</h2><table><thead><tr><th>Nagrada</th><th>Ukupno puta</th><th>Datumi</th></tr></thead><tbody>
+${summary.map((s) => `<tr><td>${s.emoji} ${s.label}</td><td><span class="badge">${s.count}×</span></td><td>${s.dates.join(", ")}</td></tr>`).join("")}
+</tbody></table><h2>Kronološki popis</h2><table><thead><tr><th>#</th><th>Nagrada</th><th>Datum</th></tr></thead><tbody>
+${sorted.map((r, i) => `<tr><td>${i + 1}</td><td>${r.rewardEmoji} ${r.rewardLabel}</td><td>${r.date}</td></tr>`).join("")}
+</tbody></table></body></html>`;
   const win = window.open("", "_blank");
   if (!win) return;
   win.document.write(html);
@@ -83,15 +54,90 @@ function handlePrint(history: RedemptionRecord[]) {
   setTimeout(() => win.print(), 400);
 }
 
+// ── EMOJI PICKER MODAL ────────────────────────────────────────────────────────
+
+function EmojiPickerModal({
+  current, onSelect, onUpload, onClose,
+}: {
+  current: string;
+  onSelect: (emoji: string) => void;
+  onUpload: (dataUrl: string) => void;
+  onClose: () => void;
+}) {
+  const imgRef = useRef<HTMLInputElement>(null);
+  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { onUpload(reader.result as string); };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
+      onClick={onClose}>
+      <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-card border border-card-border rounded-t-3xl w-full max-w-md p-5 space-y-3 shadow-2xl max-h-[70vh] overflow-y-auto">
+        <div className="flex items-center justify-between">
+          <p className="font-bold text-sm">Odaberi sliku</p>
+          <button onClick={onClose} className="w-8 h-8 rounded-xl bg-muted flex items-center justify-center text-muted-foreground hover:bg-muted/80">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {EMOJI_OPTIONS.map((em) => (
+            <button key={em} onClick={() => onSelect(em)}
+              className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${current === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
+              {em}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => imgRef.current?.click()}
+          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-3 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+          <Camera className="w-4 h-4" />
+          Odaberi sliku iz galerije
+        </button>
+        <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ── CONFIRM DIALOG ────────────────────────────────────────────────────────────
+
+function ConfirmDialog({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6"
+      onClick={onCancel}>
+      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-card border border-card-border rounded-2xl p-6 w-full max-w-xs shadow-xl space-y-4">
+        <p className="font-bold text-base text-center">Sigurno želite izbrisati?</p>
+        <div className="flex gap-3">
+          <button onClick={onConfirm} className="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm hover:bg-rose-600 active:scale-95 transition-all">Da</button>
+          <button onClick={onCancel} className="flex-1 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 active:scale-95 transition-all">Ne</button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ── MAIN PAGE ─────────────────────────────────────────────────────────────────
+
 export default function Nagrade() {
   const [rewards, setRewards] = useState(() => getEffectiveRewards());
   const [stats, setStats] = useState(getStats);
-  const [managing, setManaging] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editState, setEditState] = useState<EditState>({ label: "", emoji: "", cost: "" });
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [adding, setAdding] = useState(false);
   const [newState, setNewState] = useState<EditState>({ label: "", emoji: "🎁", cost: "" });
+  const [showNewEmojiPicker, setShowNewEmojiPicker] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [mainTab, setMainTab] = useState<MainTab>("nagrade");
   const [historyView, setHistoryView] = useState<"kronolosko" | "sazetak">("kronolosko");
   const [history, setHistory] = useState<RedemptionRecord[]>(() => getRedemptionHistory());
@@ -110,9 +156,11 @@ export default function Nagrade() {
     if (result.success) refresh();
   }
 
-  function handleDelete(id: string) { deleteReward(id); refresh(); }
-
-  function startEdit(r: RewardDef) { setEditingId(r.id); setEditState({ label: r.label, emoji: r.emoji, cost: String(r.cost) }); }
+  function startEdit(r: RewardDef) {
+    setEditingId(r.id);
+    setEditState({ label: r.label, emoji: r.emoji, cost: String(r.cost) });
+    setShowEmojiPicker(false);
+  }
 
   function saveEdit(id: string) {
     const cost = parseInt(editState.cost, 10);
@@ -128,6 +176,7 @@ export default function Nagrade() {
     addCustomReward(newState.label.trim(), newState.emoji, cost);
     setAdding(false);
     setNewState({ label: "", emoji: "🎁", cost: "" });
+    setShowNewEmojiPicker(false);
     refresh();
   }
 
@@ -137,27 +186,35 @@ export default function Nagrade() {
   return (
     <div className="space-y-5 relative">
       <AnimatePresence>
+        {pendingDeleteId && (
+          <ConfirmDialog
+            onConfirm={() => { deleteReward(pendingDeleteId); setPendingDeleteId(null); refresh(); }}
+            onCancel={() => setPendingDeleteId(null)} />
+        )}
+        {showEmojiPicker && (
+          <EmojiPickerModal current={editState.emoji}
+            onSelect={(em) => { setEditState((s) => ({ ...s, emoji: em })); setShowEmojiPicker(false); }}
+            onUpload={(url) => { setEditState((s) => ({ ...s, emoji: url })); setShowEmojiPicker(false); }}
+            onClose={() => setShowEmojiPicker(false)} />
+        )}
+        {showNewEmojiPicker && (
+          <EmojiPickerModal current={newState.emoji}
+            onSelect={(em) => { setNewState((s) => ({ ...s, emoji: em })); setShowNewEmojiPicker(false); }}
+            onUpload={(url) => { setNewState((s) => ({ ...s, emoji: url })); setShowNewEmojiPicker(false); }}
+            onClose={() => setShowNewEmojiPicker(false)} />
+        )}
         {toast && (
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-            className="fixed top-20 left-0 right-0 mx-auto max-w-xs z-50 bg-foreground text-background font-bold text-sm rounded-2xl px-4 py-3 text-center shadow-xl">
+            className="fixed top-20 left-0 right-0 mx-auto max-w-xs z-40 bg-foreground text-background font-bold text-sm rounded-2xl px-4 py-3 text-center shadow-xl">
             {toast}
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Nagrade</h2>
-          <p className="text-muted-foreground text-base mt-0.5">Zamijeni bodove za nagrade</p>
-        </div>
-        {mainTab === "nagrade" && (
-          <button data-testid="button-manage-rewards"
-            onClick={() => { setManaging((m) => !m); setEditingId(null); setAdding(false); }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all ${managing ? "bg-primary text-primary-foreground shadow-md" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
-            {managing ? "Gotovo" : "Uredi"}
-          </button>
-        )}
+      <div>
+        <h2 className="text-2xl font-bold">Nagrade</h2>
+        <p className="text-muted-foreground text-base mt-0.5">Zamijeni bodove za nagrade...</p>
       </div>
 
       {/* Main tabs */}
@@ -193,19 +250,22 @@ export default function Nagrade() {
               const canAfford = stats.totalXp >= reward.cost;
               const isEditing = editingId === reward.id;
 
-              if (managing && isEditing) {
+              if (isEditing) {
                 return (
                   <motion.div key={reward.id} layout className="col-span-2 bg-card border border-primary/30 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center gap-2">
-                      <select className="text-2xl bg-muted rounded-xl px-2 py-1 border-none focus:outline-none" value={editState.emoji} onChange={(e) => setEditState((s) => ({ ...s, emoji: e.target.value }))}>
-                        {EMOJI_OPTIONS.map((em) => <option key={em} value={em}>{em}</option>)}
-                      </select>
+                      <button onClick={() => setShowEmojiPicker(true)}
+                        className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
+                        {editState.emoji.startsWith("data:")
+                          ? <img src={editState.emoji} alt="" className="w-full h-full object-cover" />
+                          : <span className="text-2xl">{editState.emoji}</span>}
+                      </button>
                       <input className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={editState.label} onChange={(e) => setEditState((s) => ({ ...s, label: e.target.value }))} placeholder="Naziv nagrade..." />
+                        value={editState.label} onChange={(e) => setEditState((s) => ({ ...s, label: e.target.value }))} placeholder="Naziv nagrade" autoFocus />
                     </div>
                     <div className="flex items-center gap-2">
                       <input type="number" min="1" className="w-24 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={editState.cost} onChange={(e) => setEditState((s) => ({ ...s, cost: e.target.value }))} placeholder="Bodovi..." />
+                        value={editState.cost} onChange={(e) => setEditState((s) => ({ ...s, cost: e.target.value }))} placeholder="Bodovi" />
                       <span className="text-sm text-muted-foreground font-semibold">bodova</span>
                       <button onClick={() => saveEdit(reward.id)} className="ml-auto w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
                         <Check className="w-5 h-5" />
@@ -220,70 +280,68 @@ export default function Nagrade() {
 
               return (
                 <motion.div key={reward.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-                  className={`bg-card border rounded-2xl p-4 flex flex-col items-center text-center gap-2 shadow-sm transition-all ${canAfford && !managing ? "border-primary/30" : "border-card-border"}`}>
-                  <div className="text-4xl">{reward.emoji}</div>
+                  className={`bg-card border rounded-2xl p-4 flex flex-col items-center text-center gap-2 shadow-sm transition-all ${canAfford ? "border-primary/30" : "border-card-border"}`}>
+                  <div className="relative w-14 h-14 flex items-center justify-center">
+                    {reward.emoji.startsWith("data:")
+                      ? <img src={reward.emoji} alt="" className="w-14 h-14 rounded-2xl object-cover" />
+                      : <span className="text-4xl">{reward.emoji}</span>}
+                  </div>
                   <p className="font-bold text-sm leading-tight">{reward.label}</p>
                   <p className={`text-xs font-black ${canAfford ? "text-primary" : "text-muted-foreground"}`}>{reward.cost} bodova</p>
-                  {managing ? (
-                    <div className="flex gap-2 mt-1">
-                      <button data-testid={`button-edit-reward-${reward.id}`} onClick={() => startEdit(reward)} className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center hover:bg-sky-100 transition">
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button data-testid={`button-delete-reward-${reward.id}`} onClick={() => handleDelete(reward.id)} className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center hover:bg-rose-100 transition">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button data-testid={`button-redeem-${reward.id}`} onClick={() => handleRedeem(reward)} disabled={!canAfford}
-                      className={`w-full py-1.5 rounded-xl text-xs font-bold transition-all ${canAfford ? "bg-primary text-primary-foreground hover:opacity-90 active:scale-95" : "bg-muted text-muted-foreground cursor-not-allowed"}`}>
-                      {canAfford ? "Zamijeni" : `Još ${reward.cost - stats.totalXp} bod.`}
+                  <button data-testid={`button-redeem-${reward.id}`} onClick={() => handleRedeem(reward)} disabled={!canAfford}
+                    className={`w-full py-1.5 rounded-xl text-xs font-bold transition-all ${canAfford ? "bg-primary text-primary-foreground hover:opacity-90 active:scale-95" : "bg-muted text-muted-foreground cursor-not-allowed"}`}>
+                    {canAfford ? "Zamijeni" : `Još ${reward.cost - stats.totalXp} bod.`}
+                  </button>
+                  <div className="flex gap-1.5 w-full">
+                    <button data-testid={`button-edit-reward-${reward.id}`} onClick={() => startEdit(reward)}
+                      className="flex-1 py-1 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center hover:bg-sky-100 transition">
+                      <Pencil className="w-3.5 h-3.5" />
                     </button>
-                  )}
+                    <button data-testid={`button-delete-reward-${reward.id}`} onClick={() => setPendingDeleteId(reward.id)}
+                      className="flex-1 py-1 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center hover:bg-rose-100 transition">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </motion.div>
               );
             })}
 
             {/* Add new reward */}
-            {managing && (
-              <motion.div layout className="col-span-2">
-                {adding ? (
-                  <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-primary/30 rounded-2xl p-4 space-y-3">
-                    <p className="font-bold text-sm">Nova nagrada</p>
-                    <div className="flex items-center gap-2">
-                      <select className="text-2xl bg-muted rounded-xl px-2 py-1 border-none focus:outline-none" value={newState.emoji} onChange={(e) => setNewState((s) => ({ ...s, emoji: e.target.value }))}>
-                        {EMOJI_OPTIONS.map((em) => <option key={em} value={em}>{em}</option>)}
-                      </select>
-                      <input className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={newState.label} onChange={(e) => setNewState((s) => ({ ...s, label: e.target.value }))} placeholder="Naziv nagrade..." autoFocus />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input type="number" min="1" className="w-24 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={newState.cost} onChange={(e) => setNewState((s) => ({ ...s, cost: e.target.value }))} placeholder="Bodovi..." />
-                      <span className="text-sm text-muted-foreground font-semibold">bodova</span>
-                      <button onClick={handleAddReward} className="ml-auto w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
-                        <Check className="w-5 h-5" />
-                      </button>
-                      <button onClick={() => setAdding(false)} className="w-9 h-9 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition">
-                        <X className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </motion.div>
-                ) : (
-                  <button data-testid="button-add-reward" onClick={() => setAdding(true)}
-                    className="w-full flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-muted py-4 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition">
-                    <Plus className="w-4 h-4" />
-                    Dodaj nagradu
-                  </button>
-                )}
-              </motion.div>
-            )}
+            <motion.div layout className="col-span-2">
+              {adding ? (
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-primary/30 rounded-2xl p-4 space-y-3">
+                  <p className="font-bold text-sm">Nova nagrada</p>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setShowNewEmojiPicker(true)}
+                      className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
+                      {newState.emoji.startsWith("data:")
+                        ? <img src={newState.emoji} alt="" className="w-full h-full object-cover" />
+                        : <span className="text-2xl">{newState.emoji}</span>}
+                    </button>
+                    <input className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                      value={newState.label} onChange={(e) => setNewState((s) => ({ ...s, label: e.target.value }))} placeholder="Naziv nagrade" autoFocus />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input type="number" min="1" className="w-24 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                      value={newState.cost} onChange={(e) => setNewState((s) => ({ ...s, cost: e.target.value }))} placeholder="Bodovi" />
+                    <span className="text-sm text-muted-foreground font-semibold">bodova</span>
+                    <button onClick={handleAddReward} className="ml-auto w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
+                      <Check className="w-5 h-5" />
+                    </button>
+                    <button onClick={() => setAdding(false)} className="w-9 h-9 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                </motion.div>
+              ) : (
+                <button data-testid="button-add-reward" onClick={() => setAdding(true)}
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
+                  <Plus className="w-4 h-4" />
+                  Dodaj nagradu
+                </button>
+              )}
+            </motion.div>
           </div>
-
-          {!managing && (
-            <p className="text-xs text-center text-muted-foreground">
-              Završavaj zadatke kako bi skupio/la bodove i zamijenio/la ih za nagrade.
-            </p>
-          )}
         </>
       )}
 
@@ -293,12 +351,11 @@ export default function Nagrade() {
           {history.length === 0 ? (
             <div className="bg-card border border-card-border rounded-2xl p-8 text-center space-y-3">
               <div className="text-5xl">🎁</div>
-              <p className="font-bold text-lg">Još nema iskorištenih nagrada</p>
+              <p className="font-bold text-lg">Još nema iskorištenih nagrada.</p>
               <p className="text-muted-foreground text-sm">Zamijeni neku nagradu bodovima i ona će se ovdje prikazati.</p>
             </div>
           ) : (
             <>
-              {/* Sub-tabs + Print */}
               <div className="flex items-center gap-2">
                 <div className="flex rounded-xl overflow-hidden border border-card-border flex-1">
                   <button onClick={() => setHistoryView("kronolosko")}
@@ -319,39 +376,37 @@ export default function Nagrade() {
                 </button>
               </div>
 
-              {/* Kronološki */}
               {historyView === "kronolosko" && (
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-muted-foreground">Ukupno: {history.length} iskorištenih nagrada</p>
                   {sortedHistory.map((r, idx) => (
                     <motion.div key={r.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}
                       className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
-                      <span className="text-2xl shrink-0">{r.rewardEmoji}</span>
+                      {r.rewardEmoji.startsWith("data:")
+                        ? <img src={r.rewardEmoji} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                        : <span className="text-2xl shrink-0">{r.rewardEmoji}</span>}
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-sm truncate">{r.rewardLabel}</p>
                         <p className="text-xs text-muted-foreground">{r.date}</p>
                       </div>
-                      <span className="text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5 shrink-0">
-                        #{sortedHistory.length - idx}
-                      </span>
+                      <span className="text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5 shrink-0">#{sortedHistory.length - idx}</span>
                     </motion.div>
                   ))}
                 </div>
               )}
 
-              {/* Sažetak */}
               {historyView === "sazetak" && (
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-muted-foreground">{summary.length} vrsta nagrada iskorišteno</p>
                   {summary.map((s, idx) => (
                     <motion.div key={s.label} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.03 }}
                       className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
-                      <span className="text-2xl shrink-0">{s.emoji}</span>
+                      {s.emoji.startsWith("data:")
+                        ? <img src={s.emoji} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                        : <span className="text-2xl shrink-0">{s.emoji}</span>}
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-sm">{s.label}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          Zadnji put: {s.dates[s.dates.length - 1]}
-                        </p>
+                        <p className="text-xs text-muted-foreground truncate">Zadnji put: {s.dates[s.dates.length - 1]}</p>
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-xl font-black text-primary">{s.count}×</p>

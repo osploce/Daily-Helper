@@ -473,6 +473,88 @@ export function editReward(rewardId: string, changes: { label?: string; emoji?: 
   saveRewardOverrides(o);
 }
 
+// ── BADGE OVERRIDES ───────────────────────────────────────────────────────────
+
+export interface CustomBadgeDef {
+  id: string;
+  label: string;
+  description: string;
+  icon: string;
+}
+
+interface BadgeOverrides {
+  customizations: Record<string, { label?: string; description?: string }>;
+  deletedBuiltIn: string[];
+  customBadges: CustomBadgeDef[];
+  earnedCustom: string[];
+}
+
+function getBadgeOverrides(): BadgeOverrides {
+  const raw = localStorage.getItem(sk("badge_overrides"));
+  if (raw) { try { return JSON.parse(raw) as BadgeOverrides; } catch { /* ignore */ } }
+  return { customizations: {}, deletedBuiltIn: [], customBadges: [], earnedCustom: [] };
+}
+function saveBadgeOverrides(o: BadgeOverrides) {
+  localStorage.setItem(sk("badge_overrides"), JSON.stringify(o));
+}
+
+export function getBadgeCustomization(id: string): { label?: string; description?: string } {
+  return getBadgeOverrides().customizations[id] ?? {};
+}
+
+export function getDeletedBuiltInBadges(): string[] {
+  return getBadgeOverrides().deletedBuiltIn;
+}
+
+export function customizeBadge(id: string, label: string, description: string) {
+  const o = getBadgeOverrides();
+  o.customizations[id] = { label, description };
+  saveBadgeOverrides(o);
+}
+
+export function deleteBuiltInBadge(id: string) {
+  const o = getBadgeOverrides();
+  if (!o.deletedBuiltIn.includes(id)) o.deletedBuiltIn.push(id);
+  saveBadgeOverrides(o);
+}
+
+export function getCustomBadges(): CustomBadgeDef[] {
+  return getBadgeOverrides().customBadges;
+}
+
+export function addCustomBadge(label: string, description: string, icon: string): CustomBadgeDef {
+  const o = getBadgeOverrides();
+  const badge: CustomBadgeDef = { id: `cbadge_${Date.now()}`, label, description, icon };
+  o.customBadges.push(badge);
+  saveBadgeOverrides(o);
+  return badge;
+}
+
+export function deleteCustomBadge(id: string) {
+  const o = getBadgeOverrides();
+  o.customBadges = o.customBadges.filter((b) => b.id !== id);
+  o.earnedCustom = o.earnedCustom.filter((eid) => eid !== id);
+  saveBadgeOverrides(o);
+}
+
+export function customizeCustomBadge(id: string, label: string, description: string) {
+  const o = getBadgeOverrides();
+  const b = o.customBadges.find((b) => b.id === id);
+  if (b) { b.label = label; b.description = description; }
+  saveBadgeOverrides(o);
+}
+
+export function getEarnedCustomBadges(): string[] {
+  return getBadgeOverrides().earnedCustom;
+}
+
+export function toggleCustomBadgeEarned(id: string) {
+  const o = getBadgeOverrides();
+  if (o.earnedCustom.includes(id)) o.earnedCustom = o.earnedCustom.filter((e) => e !== id);
+  else o.earnedCustom.push(id);
+  saveBadgeOverrides(o);
+}
+
 // ── REDEMPTION HISTORY ────────────────────────────────────────────────────────
 
 export interface RedemptionRecord {
