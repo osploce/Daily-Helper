@@ -60,6 +60,8 @@ const BADGE_ICON_EMOJIS = [
   "🏆","⭐","🎯","🥇","🎖️","💫","✨","🌟","🔥","⚡",
   "💎","👑","🦁","🚀","🛡️","🧠","💪","❤️","🤩","🎪",
   "🌈","🦋","🌸","🍀","🎁","🎉","🦄","🧸","🎨","🌻",
+  "🏅","🥈","🥉","🎀","🌠","🪄","🎭","🃏","🕹️","🎲",
+  "🧩","🏹","🪃","🎠","🌊","🗺️","🏔️","🌋","🗝️","🎗️",
 ];
 
 type PendingDelete = { type: "builtin"; id: string } | { type: "custom"; id: string };
@@ -145,14 +147,20 @@ export default function Badges() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editIcon, setEditIcon] = useState("🏆");
+  const [editIsCustom, setEditIsCustom] = useState(false);
+  const [showEditIconPicker, setShowEditIconPicker] = useState(false);
+  const [editIconUrl, setEditIconUrl] = useState("");
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
   const [addingBadge, setAddingBadge] = useState(false);
   const [newLabel, setNewLabel] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newIcon, setNewIcon] = useState("🏆");
+  const [newIconUrl, setNewIconUrl] = useState("");
   const [showIconPicker, setShowIconPicker] = useState(false);
   const imgRef = useRef<HTMLInputElement>(null);
+  const editImgRef = useRef<HTMLInputElement>(null);
 
   function refresh() {
     setStats(getStats());
@@ -162,19 +170,31 @@ export default function Badges() {
     setEarnedCustom(getEarnedCustomBadges());
   }
 
-  function startEdit(id: string, label: string, desc: string) {
+  function startEdit(id: string, label: string, desc: string, isCustom: boolean, icon: string) {
     setEditingId(id);
     setEditLabel(label);
     setEditDesc(desc);
+    setEditIsCustom(isCustom);
+    setEditIcon(icon);
+    setShowEditIconPicker(false);
   }
 
   function commitEdit(id: string, isCustom: boolean) {
     const l = editLabel.trim(); const d = editDesc.trim();
     if (!l) return;
-    if (isCustom) customizeCustomBadge(id, l, d);
-    else customizeBadge(id, l, d);
+    if (isCustom) customizeCustomBadge(id, l, d, editIcon);
+    else customizeBadge(id, l, d, editIcon);
     setEditingId(null);
     refresh();
+  }
+
+  function handleEditIconUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { setEditIcon(reader.result as string); setShowEditIconPicker(false); };
+    reader.readAsDataURL(file);
+    e.target.value = "";
   }
 
   function confirmDelete() {
@@ -221,31 +241,11 @@ export default function Badges() {
 
   function renderBadgeCard(
     id: string, label: string, description: string, icon: string | React.ReactNode,
+    currentIconStr: string,
     isEarned: boolean, isCustom: boolean
   ) {
     const idx = colorIdx++;
     const colorClass = BADGE_COLORS[idx % BADGE_COLORS.length];
-    const isEditing = editingId === id;
-
-    if (isEditing) {
-      return (
-        <motion.div key={id} layout className="col-span-2 bg-card border border-primary/30 rounded-2xl p-4 space-y-3 shadow-sm">
-          <p className="text-xs font-semibold text-muted-foreground">Uredi bedž</p>
-          <input className="w-full border border-input rounded-xl px-3 py-2 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-            value={editLabel} onChange={(e) => setEditLabel(e.target.value)} placeholder="Naziv bedža" autoFocus />
-          <input className="w-full border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-            value={editDesc} onChange={(e) => setEditDesc(e.target.value)} placeholder="Opis" />
-          <div className="flex gap-2">
-            <button onClick={() => commitEdit(id, isCustom)} className="flex-1 py-2 rounded-xl bg-emerald-100 text-emerald-700 font-bold text-sm hover:bg-emerald-200 transition flex items-center justify-center gap-1">
-              <Check className="w-4 h-4" /> Spremi
-            </button>
-            <button onClick={() => setEditingId(null)} className="flex-1 py-2 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition flex items-center justify-center gap-1">
-              <X className="w-4 h-4" /> Odustani
-            </button>
-          </div>
-        </motion.div>
-      );
-    }
 
     return (
       <motion.div key={id} layout initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }}
@@ -275,7 +275,7 @@ export default function Badges() {
         )}
 
         <div className="flex gap-1.5 mt-auto">
-          <button onClick={() => startEdit(id, label, description)}
+          <button onClick={() => startEdit(id, label, description, isCustom, currentIconStr)}
             className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition">
             <Pencil className="w-3 h-3" />
           </button>
@@ -293,6 +293,59 @@ export default function Badges() {
       <AnimatePresence>
         {pendingDelete && <ConfirmDialog onConfirm={confirmDelete} onCancel={() => setPendingDelete(null)} />}
       </AnimatePresence>
+
+      {/* ── Edit badge modal ── */}
+      {editingId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" onClick={() => setEditingId(null)}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            onClick={(e) => e.stopPropagation()} className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <p className="font-bold text-lg">Uredi bedž</p>
+            <div className="flex items-start gap-2">
+              <button onClick={() => setShowEditIconPicker((v) => !v)}
+                className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
+                {editIcon.startsWith("data:")
+                  ? <img src={editIcon} alt="" className="w-full h-full object-cover" />
+                  : <span className="text-2xl">{editIcon}</span>}
+              </button>
+              <div className="flex-1 space-y-2">
+                <input className="w-full border border-input rounded-xl px-3 py-2 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                  value={editLabel} onChange={(e) => setEditLabel(e.target.value)} placeholder="Naziv bedža" autoFocus />
+                <input className="w-full border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                  value={editDesc} onChange={(e) => setEditDesc(e.target.value)} placeholder="Opis" />
+              </div>
+            </div>
+            {showEditIconPicker && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+                  {BADGE_ICON_EMOJIS.map((em) => (
+                    <button key={em} onClick={() => { setEditIcon(em); setShowEditIconPicker(false); }}
+                      className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${editIcon === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>{em}</button>
+                  ))}
+                </div>
+                <button onClick={() => editImgRef.current?.click()}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+                  Odaberi sliku iz galerije
+                </button>
+                <div className="flex gap-2">
+                  <input value={editIconUrl} onChange={(e) => setEditIconUrl(e.target.value)} placeholder="URL slike s interneta"
+                    className="flex-1 border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
+                  <button onClick={() => { if (editIconUrl.trim()) { setEditIcon(editIconUrl.trim()); setEditIconUrl(""); setShowEditIconPicker(false); } }}
+                    className="px-3 py-2 rounded-xl bg-primary/10 text-primary font-bold text-sm hover:bg-primary/20 transition">OK</button>
+                </div>
+                <input ref={editImgRef} type="file" accept="image/*" className="hidden" onChange={handleEditIconUpload} />
+              </div>
+            )}
+            <div className="flex gap-2">
+              <button onClick={() => setEditingId(null)} className="flex-1 py-2 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition flex items-center justify-center gap-1">
+                <X className="w-4 h-4" /> Odustani
+              </button>
+              <button onClick={() => commitEdit(editingId, editIsCustom)} className="flex-1 py-2 rounded-xl bg-emerald-100 text-emerald-700 font-bold text-sm hover:bg-emerald-200 transition flex items-center justify-center gap-1">
+                <Check className="w-4 h-4" /> Spremi
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       <div className="flex items-start justify-between">
         <div>
@@ -319,14 +372,20 @@ export default function Badges() {
         {visibleBuiltIn.map((badge) => {
           const label = customizations[badge.id]?.label ?? badge.label;
           const description = customizations[badge.id]?.description ?? badge.description;
-          const icon = ICON_MAP[badge.icon] ?? <StarIcon className="w-8 h-8" />;
-          return renderBadgeCard(badge.id, label, description, icon, earned.includes(badge.id), false);
+          const customIconStr = customizations[badge.id]?.icon;
+          const icon = customIconStr
+            ? (customIconStr.startsWith("data:")
+              ? <img src={customIconStr} alt="" className="w-10 h-10 rounded-full object-cover" />
+              : <span className="text-3xl">{customIconStr}</span>)
+            : (ICON_MAP[badge.icon] ?? <StarIcon className="w-8 h-8" />);
+          const rawIconStr = customIconStr ?? ICON_EMOJI[badge.icon] ?? "⭐";
+          return renderBadgeCard(badge.id, label, description, icon, rawIconStr, earned.includes(badge.id), false);
         })}
 
         {/* Custom badges */}
         {customBadges.map((badge) => {
           const icon = badge.icon;
-          return renderBadgeCard(badge.id, badge.label, badge.description, icon, earnedCustom.includes(badge.id), true);
+          return renderBadgeCard(badge.id, badge.label, badge.description, icon, badge.icon, earnedCustom.includes(badge.id), true);
         })}
 
         {/* Add badge form or button */}
@@ -367,6 +426,12 @@ export default function Badges() {
                   className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition">
                   Odaberi sliku iz galerije
                 </button>
+                <div className="flex gap-2">
+                  <input value={newIconUrl} onChange={(e) => setNewIconUrl(e.target.value)} placeholder="URL slike s interneta"
+                    className="flex-1 border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
+                  <button onClick={() => { if (newIconUrl.trim()) { setNewIcon(newIconUrl.trim()); setNewIconUrl(""); setShowIconPicker(false); } }}
+                    className="px-3 py-2 rounded-xl bg-primary/10 text-primary font-bold text-sm hover:bg-primary/20 transition">OK</button>
+                </div>
                 <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={handleIconImageUpload} />
               </motion.div>
             )}

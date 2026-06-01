@@ -483,7 +483,7 @@ export interface CustomBadgeDef {
 }
 
 interface BadgeOverrides {
-  customizations: Record<string, { label?: string; description?: string }>;
+  customizations: Record<string, { label?: string; description?: string; icon?: string }>;
   deletedBuiltIn: string[];
   customBadges: CustomBadgeDef[];
   earnedCustom: string[];
@@ -498,7 +498,7 @@ function saveBadgeOverrides(o: BadgeOverrides) {
   localStorage.setItem(sk("badge_overrides"), JSON.stringify(o));
 }
 
-export function getBadgeCustomization(id: string): { label?: string; description?: string } {
+export function getBadgeCustomization(id: string): { label?: string; description?: string; icon?: string } {
   return getBadgeOverrides().customizations[id] ?? {};
 }
 
@@ -506,9 +506,9 @@ export function getDeletedBuiltInBadges(): string[] {
   return getBadgeOverrides().deletedBuiltIn;
 }
 
-export function customizeBadge(id: string, label: string, description: string) {
+export function customizeBadge(id: string, label: string, description: string, icon?: string) {
   const o = getBadgeOverrides();
-  o.customizations[id] = { label, description };
+  o.customizations[id] = { label, description, ...(icon !== undefined ? { icon } : {}) };
   saveBadgeOverrides(o);
 }
 
@@ -537,10 +537,10 @@ export function deleteCustomBadge(id: string) {
   saveBadgeOverrides(o);
 }
 
-export function customizeCustomBadge(id: string, label: string, description: string) {
+export function customizeCustomBadge(id: string, label: string, description: string, icon?: string) {
   const o = getBadgeOverrides();
   const b = o.customBadges.find((b) => b.id === id);
-  if (b) { b.label = label; b.description = description; }
+  if (b) { b.label = label; b.description = description; if (icon !== undefined) b.icon = icon; }
   saveBadgeOverrides(o);
 }
 

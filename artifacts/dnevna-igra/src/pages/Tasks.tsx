@@ -78,190 +78,153 @@ function CategorySection({
   const [newTaskXp, setNewTaskXp] = useState(10);
   const [renamingCat, setRenamingCat] = useState(false);
   const [renameValue, setRenameValue] = useState("");
-  const editLabelRef = useRef(editingLabel);
-  editLabelRef.current = editingLabel;
 
   function startEdit(taskId: string, currentLabel: string, currentXp: number) {
-    setEditingId(taskId);
-    setEditingLabel(currentLabel);
-    setEditingXp(currentXp);
+    setEditingId(taskId); setEditingLabel(currentLabel); setEditingXp(currentXp);
   }
-
   function commitEdit(taskId: string) {
     const trimmed = editingLabel.trim();
     if (trimmed) onEditTask(taskId, trimmed, editingXp);
-    setEditingId(null);
-    setEditingLabel("");
+    setEditingId(null); setEditingLabel("");
   }
-
   function cancelEdit() { setEditingId(null); setEditingLabel(""); }
-
-  function handleInputBlur(taskId: string) {
-    const capturedLabel = editLabelRef.current;
-    setTimeout(() => {
-      setEditingId((curr) => {
-        if (curr === taskId) {
-          const trimmed = capturedLabel.trim();
-          if (trimmed) onEditTask(taskId, trimmed, editingXp);
-          setEditingLabel("");
-          return null;
-        }
-        return curr;
-      });
-    }, 150);
-  }
-
   function handleAdd() {
     const trimmed = newTaskLabel.trim();
     if (!trimmed) return;
     onAddTask(trimmed, catId, newTaskXp);
-    setNewTaskLabel("");
-    setNewTaskXp(10);
-    setAddingTask(false);
+    setNewTaskLabel(""); setNewTaskXp(10); setAddingTask(false);
   }
-
-  function startRename() {
-    setRenameValue(catLabel);
-    setRenamingCat(true);
-  }
-
+  function startRename() { setRenameValue(catLabel); setRenamingCat(true); }
   function commitRename() {
     const trimmed = renameValue.trim();
     if (trimmed && onRenameCategory) onRenameCategory(trimmed);
     setRenamingCat(false);
   }
 
+  const mc = "bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4";
+  const mb = "fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4";
+  const inp = "w-full border border-input rounded-xl px-3 py-2.5 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary";
+  const bp = "flex-1 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition";
+  const bs = "flex-1 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition";
+
   return (
     <div className="space-y-2">
       {/* Category header */}
       <div className="flex items-center gap-3 mb-1">
         <div className={`w-9 h-9 rounded-xl ${catBg} flex items-center justify-center shrink-0`}>{catIcon}</div>
-
-        {renamingCat ? (
-          <div className="flex items-center gap-1.5 flex-1">
-            <input
-              className="flex-1 border border-input rounded-xl px-2 py-1 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-              value={renameValue}
-              onChange={(e) => setRenameValue(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenamingCat(false); }}
-              onBlur={(e) => { if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) setTimeout(() => setRenamingCat(false), 150); }}
-              autoFocus
-            />
-            <button onMouseDown={(e) => { e.preventDefault(); commitRename(); }}
-              className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
-              <Check className="w-3.5 h-3.5" />
-            </button>
-            <button onMouseDown={(e) => { e.preventDefault(); setRenamingCat(false); }}
-              className="w-7 h-7 rounded-lg bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        ) : (
-          <>
-            <h3 className="text-base font-bold flex-1">{catLabel}</h3>
-            <span className="text-sm font-semibold text-muted-foreground">{catDone}/{catTasks.length}</span>
-            {canRename && (
-              <button onClick={startRename} className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition" title="Preimenuj">
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {canDelete && onDeleteCategory && (
-              <button onClick={onDeleteCategory} className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition" title="Ukloni kategoriju">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </>
+        <h3 className="text-base font-bold flex-1">{catLabel}</h3>
+        <span className="text-sm font-semibold text-muted-foreground">{catDone}/{catTasks.length}</span>
+        {canRename && (
+          <button onClick={startRename} className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition" title="Preimenuj">
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {canDelete && onDeleteCategory && (
+          <button onClick={onDeleteCategory} className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition" title="Ukloni kategoriju">
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
         )}
       </div>
 
       {/* Tasks */}
       {catTasks.map((task) => {
         const isDone = completed.includes(task.id);
-        const isEditing = editingId === task.id;
-
         return (
           <motion.div key={task.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
             className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 transition-all shadow-sm ${isDone ? "bg-emerald-50 border-emerald-200" : "bg-card border-card-border"}`}>
-            {isEditing ? (
-              <div className="flex-1 flex flex-col gap-1.5">
-                <input data-testid={`input-edit-task-${task.id}`}
-                  className="w-full border border-input rounded-xl px-3 py-1.5 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                  value={editingLabel}
-                  onChange={(e) => setEditingLabel(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitEdit(task.id); } if (e.key === "Escape") cancelEdit(); }}
-                  onBlur={() => handleInputBlur(task.id)}
-                  autoFocus />
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-muted-foreground">Bodovi:</span>
-                  <input type="number" min="0" max="100" value={editingXp}
-                    onChange={(e) => setEditingXp(Math.max(0, Math.min(100, parseInt(e.target.value) || 0)))}
-                    className="w-16 border border-input rounded-lg px-2 py-1 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
-                  <button onMouseDown={(e) => { e.preventDefault(); commitEdit(task.id); }}
-                    className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
-                    <Check className="w-4 h-4" />
-                  </button>
-                  <button onMouseDown={(e) => { e.preventDefault(); cancelEdit(); }}
-                    className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <button data-testid={`task-btn-${task.id}`} onClick={() => !isDone && onComplete(task.id)} disabled={isDone}
-                  className={`shrink-0 transition-transform ${!isDone ? "hover:scale-110 active:scale-95" : ""}`}>
-                  {isDone ? <CheckCircle2 className="w-6 h-6 text-emerald-500" /> : <Circle className="w-6 h-6 text-muted-foreground" />}
-                </button>
-                <span className={`flex-1 text-sm font-semibold leading-snug ${isDone ? "line-through text-muted-foreground" : ""}`}>{task.label}</span>
-                {!isDone && <span className="text-[10px] font-bold text-primary bg-primary/10 rounded-full px-1.5 py-0.5 shrink-0">+{task.xp}</span>}
-                {!isDone && (
-                  <button data-testid={`button-edit-task-${task.id}`} onClick={() => startEdit(task.id, task.label, task.xp)}
-                    className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition shrink-0">
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <button data-testid={`button-delete-task-${task.id}`} onClick={() => onDeleteTask(task.id)}
-                  className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition shrink-0">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </>
+            <button data-testid={`task-btn-${task.id}`} onClick={() => !isDone && onComplete(task.id)} disabled={isDone}
+              className={`shrink-0 transition-transform ${!isDone ? "hover:scale-110 active:scale-95" : ""}`}>
+              {isDone ? <CheckCircle2 className="w-6 h-6 text-emerald-500" /> : <Circle className="w-6 h-6 text-muted-foreground" />}
+            </button>
+            <span className={`flex-1 text-sm font-semibold leading-snug ${isDone ? "line-through text-muted-foreground" : ""}`}>{task.label}</span>
+            {!isDone && <span className="text-[10px] font-bold text-primary bg-primary/10 rounded-full px-1.5 py-0.5 shrink-0">+{task.xp}</span>}
+            {!isDone && (
+              <button data-testid={`button-edit-task-${task.id}`} onClick={() => startEdit(task.id, task.label, task.xp)}
+                className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition shrink-0">
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
             )}
+            <button data-testid={`button-delete-task-${task.id}`} onClick={() => onDeleteTask(task.id)}
+              className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition shrink-0">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
           </motion.div>
         );
       })}
 
-      {/* Add task */}
-      {addingTask ? (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
-          className="bg-card border border-card-border rounded-2xl p-3 space-y-2 shadow-sm"
-          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) { setAddingTask(false); setNewTaskLabel(""); setNewTaskXp(10); } }}>
-          <input data-testid={`input-new-task-${catId}`}
-            className="w-full border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-            placeholder="Naziv novog zadatka" value={newTaskLabel}
-            onChange={(e) => setNewTaskLabel(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAddingTask(false); setNewTaskLabel(""); } }}
-            autoFocus />
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground">Bodovi:</span>
-            <input type="number" min="0" max="100" value={newTaskXp}
-              onChange={(e) => setNewTaskXp(Math.max(0, Math.min(100, parseInt(e.target.value) || 0)))}
-              className="w-16 border border-input rounded-lg px-2 py-1 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
-            <button onMouseDown={(e) => { e.preventDefault(); handleAdd(); }}
-              className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition shrink-0">
-              <Check className="w-4 h-4" />
-            </button>
-            <button onMouseDown={(e) => { e.preventDefault(); setAddingTask(false); setNewTaskLabel(""); setNewTaskXp(10); }}
-              className="w-8 h-8 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition shrink-0">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </motion.div>
-      ) : (
-        <button data-testid={`button-add-task-${catId}`} onClick={() => setAddingTask(true)}
-          className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-2.5 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
-          <Plus className="w-4 h-4" />
-          Dodaj zadatak
-        </button>
+      {/* Add task button */}
+      <button data-testid={`button-add-task-${catId}`} onClick={() => setAddingTask(true)}
+        className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-2.5 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
+        <Plus className="w-4 h-4" />
+        Dodaj zadatak
+      </button>
+
+      {/* ── Rename category modal ── */}
+      {renamingCat && (
+        <div className={mb} onClick={() => setRenamingCat(false)}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            onClick={(e) => e.stopPropagation()} className={mc}>
+            <p className="font-bold text-lg">Preimenuj kategoriju</p>
+            <input className={inp} value={renameValue} onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenamingCat(false); }}
+              autoFocus />
+            <div className="flex gap-3">
+              <button onClick={() => setRenamingCat(false)} className={bs}>Odustani</button>
+              <button onClick={commitRename} className={bp}>Spremi</button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* ── Edit task modal ── */}
+      {editingId && (
+        <div className={mb} onClick={cancelEdit}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            onClick={(e) => e.stopPropagation()} className={mc}>
+            <p className="font-bold text-lg">Uredi zadatak</p>
+            <input data-testid={`input-edit-task-${editingId}`} className={inp} value={editingLabel}
+              onChange={(e) => setEditingLabel(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") commitEdit(editingId); if (e.key === "Escape") cancelEdit(); }}
+              autoFocus />
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-muted-foreground">Bodovi:</span>
+              <input type="number" min="0" max="100" value={editingXp}
+                onChange={(e) => setEditingXp(Math.max(0, Math.min(100, parseInt(e.target.value) || 0)))}
+                className="w-20 border border-input rounded-xl px-3 py-2 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
+            </div>
+            <div className="flex gap-3">
+              <button onClick={cancelEdit} className={bs}>Odustani</button>
+              <button onClick={() => commitEdit(editingId)} className={bp}>Spremi</button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* ── Add task modal ── */}
+      {addingTask && (
+        <div className={mb} onClick={() => { setAddingTask(false); setNewTaskLabel(""); setNewTaskXp(10); }}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            onClick={(e) => e.stopPropagation()} className={mc}>
+            <div>
+              <p className="font-bold text-lg">Dodaj zadatak</p>
+              <p className="text-sm text-muted-foreground">{catLabel}</p>
+            </div>
+            <input data-testid={`input-new-task-${catId}`} className={inp} value={newTaskLabel}
+              onChange={(e) => setNewTaskLabel(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAddingTask(false); setNewTaskLabel(""); } }}
+              placeholder="Naziv novog zadatka" autoFocus />
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-muted-foreground">Bodovi:</span>
+              <input type="number" min="0" max="100" value={newTaskXp}
+                onChange={(e) => setNewTaskXp(Math.max(0, Math.min(100, parseInt(e.target.value) || 0)))}
+                className="w-20 border border-input rounded-xl px-3 py-2 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => { setAddingTask(false); setNewTaskLabel(""); setNewTaskXp(10); }} className={bs}>Odustani</button>
+              <button onClick={handleAdd} className={bp}>Dodaj</button>
+            </div>
+          </motion.div>
+        </div>
       )}
     </div>
   );
@@ -316,6 +279,7 @@ export default function Tasks() {
 
   const [showPrintOptions, setShowPrintOptions] = useState(false);
   const [printSelectedCats, setPrintSelectedCats] = useState<string[]>([]);
+  const [printSelectedTasks, setPrintSelectedTasks] = useState<string[]>([]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -399,19 +363,20 @@ export default function Tasks() {
 
   function openPrintOptions() {
     setPrintSelectedCats(allCatsForPrint.map((c) => c.id));
+    setPrintSelectedTasks(effectiveTasks.map((t) => t.id));
     setShowPrintOptions(true);
   }
 
-  function doPrint(selectedCatIds: string[]) {
+  function doPrint(selectedCatIds: string[], selectedTaskIds: string[]) {
     const now = new Date();
     const dateStr = now.toLocaleDateString("hr-HR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const catsToUse = allCatsForPrint.filter((c) => selectedCatIds.includes(c.id));
-    const selTasks = effectiveTasks.filter((t) => catsToUse.some((c) => c.id === t.category));
+    const selTasks = effectiveTasks.filter((t) => catsToUse.some((c) => c.id === t.category) && selectedTaskIds.includes(t.id));
     const selDone = selTasks.filter((t) => completed.includes(t.id)).length;
     const selEarned = selTasks.filter((t) => completed.includes(t.id)).reduce((s, t) => s + t.xp, 0);
     const selTotal = selTasks.reduce((s, t) => s + t.xp, 0);
     const sections = catsToUse.map((cat) => {
-      const tasks = effectiveTasks.filter((t) => t.category === cat.id);
+      const tasks = effectiveTasks.filter((t) => t.category === cat.id && selectedTaskIds.includes(t.id));
       if (tasks.length === 0) return "";
       const rows = tasks.map((t) => {
         const isDone = completed.includes(t.id);
@@ -615,17 +580,42 @@ export default function Tasks() {
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
             className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-bold text-lg">Odaberi što ispisati</h3>
-            <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
-              {allCatsForPrint.map((cat) => (
-                <label key={cat.id} className="flex items-center gap-3 py-2 px-1 rounded-xl cursor-pointer hover:bg-muted/60 transition">
-                  <input type="checkbox" className="w-4 h-4 rounded accent-primary"
-                    checked={printSelectedCats.includes(cat.id)}
-                    onChange={(e) => setPrintSelectedCats((prev) =>
-                      e.target.checked ? [...prev, cat.id] : prev.filter((id) => id !== cat.id)
-                    )} />
-                  <span className="text-sm font-semibold">{cat.label}</span>
-                </label>
-              ))}
+            <div className="space-y-0.5 max-h-64 overflow-y-auto pr-1">
+              {allCatsForPrint.map((cat) => {
+                const catTasks = effectiveTasks.filter((t) => t.category === cat.id);
+                const isCatSelected = printSelectedCats.includes(cat.id);
+                return (
+                  <div key={cat.id}>
+                    <label className="flex items-center gap-3 py-2 px-1 rounded-xl cursor-pointer hover:bg-muted/60 transition">
+                      <input type="checkbox" className="w-4 h-4 rounded accent-primary"
+                        checked={isCatSelected}
+                        onChange={(e) => {
+                          const catTaskIds = catTasks.map((t) => t.id);
+                          if (e.target.checked) {
+                            setPrintSelectedCats((prev) => [...prev, cat.id]);
+                            setPrintSelectedTasks((prev) => [...new Set([...prev, ...catTaskIds])]);
+                          } else {
+                            setPrintSelectedCats((prev) => prev.filter((id) => id !== cat.id));
+                            setPrintSelectedTasks((prev) => prev.filter((id) => !catTaskIds.includes(id)));
+                          }
+                        }} />
+                      <span className="text-sm font-bold flex-1">{cat.label}</span>
+                      <span className="text-xs text-muted-foreground shrink-0">{catTasks.length} zad.</span>
+                    </label>
+                    {isCatSelected && catTasks.map((task) => (
+                      <label key={task.id} className="flex items-center gap-3 py-1.5 px-1 pl-8 rounded-xl cursor-pointer hover:bg-muted/40 transition">
+                        <input type="checkbox" className="w-3.5 h-3.5 rounded accent-primary"
+                          checked={printSelectedTasks.includes(task.id)}
+                          onChange={(e) => setPrintSelectedTasks((prev) =>
+                            e.target.checked ? [...prev, task.id] : prev.filter((id) => id !== task.id)
+                          )} />
+                        <span className="text-xs font-semibold flex-1">{task.label}</span>
+                        <span className="text-[10px] text-primary font-bold shrink-0">+{task.xp}</span>
+                      </label>
+                    ))}
+                  </div>
+                );
+              })}
             </div>
             <div className="flex gap-3 pt-1">
               <button onClick={() => setShowPrintOptions(false)}
@@ -633,8 +623,8 @@ export default function Tasks() {
                 Odustani
               </button>
               <button
-                onClick={() => { doPrint(printSelectedCats); setShowPrintOptions(false); }}
-                disabled={printSelectedCats.length === 0}
+                onClick={() => { doPrint(printSelectedCats, printSelectedTasks); setShowPrintOptions(false); }}
+                disabled={printSelectedCats.length === 0 || printSelectedTasks.length === 0}
                 className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition disabled:opacity-40">
                 <Printer className="w-4 h-4" /> Ispiši
               </button>

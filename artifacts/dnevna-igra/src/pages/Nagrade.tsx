@@ -51,6 +51,7 @@ ${sorted.map((r, i) => `<tr><td>${i + 1}</td><td>${r.rewardEmoji} ${r.rewardLabe
   win.document.write(html);
   win.document.close();
   win.focus();
+  win.addEventListener("afterprint", () => win.close());
   setTimeout(() => win.print(), 400);
 }
 
@@ -211,6 +212,65 @@ export default function Nagrade() {
         )}
       </AnimatePresence>
 
+      {/* Edit reward modal */}
+      {editingId && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4" onClick={() => setEditingId(null)}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            onClick={(e) => e.stopPropagation()} className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4">
+            <p className="font-bold text-lg">Uredi nagradu</p>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setShowEmojiPicker(true)}
+                className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
+                {editState.emoji.startsWith("data:")
+                  ? <img src={editState.emoji} alt="" className="w-full h-full object-cover" />
+                  : <span className="text-2xl">{editState.emoji}</span>}
+              </button>
+              <input className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                value={editState.label} onChange={(e) => setEditState((s) => ({ ...s, label: e.target.value }))} placeholder="Naziv nagrade" autoFocus />
+            </div>
+            <div className="flex items-center gap-2">
+              <input type="number" min="1" className="w-24 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                value={editState.cost} onChange={(e) => setEditState((s) => ({ ...s, cost: e.target.value }))} placeholder="Bodovi" />
+              <span className="text-sm text-muted-foreground font-semibold">bodova</span>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setEditingId(null)} className="flex-1 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition">Odustani</button>
+              <button onClick={() => saveEdit(editingId)} className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition">Spremi</button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Add reward modal */}
+      {adding && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4" onClick={() => { setAdding(false); setNewState({ label: "", emoji: "🎁", cost: "" }); setShowNewEmojiPicker(false); }}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            onClick={(e) => e.stopPropagation()} className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4">
+            <p className="font-bold text-lg">Nova nagrada</p>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setShowNewEmojiPicker(true)}
+                className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
+                {newState.emoji.startsWith("data:")
+                  ? <img src={newState.emoji} alt="" className="w-full h-full object-cover" />
+                  : <span className="text-2xl">{newState.emoji}</span>}
+              </button>
+              <input className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                value={newState.label} onChange={(e) => setNewState((s) => ({ ...s, label: e.target.value }))} placeholder="Naziv nagrade" autoFocus />
+            </div>
+            <div className="flex items-center gap-2">
+              <input type="number" min="1" className="w-24 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                value={newState.cost} onChange={(e) => setNewState((s) => ({ ...s, cost: e.target.value }))} placeholder="Bodovi" />
+              <span className="text-sm text-muted-foreground font-semibold">bodova</span>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => { setAdding(false); setNewState({ label: "", emoji: "🎁", cost: "" }); setShowNewEmojiPicker(false); }}
+                className="flex-1 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition">Odustani</button>
+              <button onClick={handleAddReward} className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition">Dodaj</button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
       {/* Header */}
       <div>
         <h2 className="text-2xl font-bold">Nagrade</h2>
@@ -248,35 +308,6 @@ export default function Nagrade() {
           <div className="grid grid-cols-2 gap-3">
             {rewards.map((reward) => {
               const canAfford = stats.totalXp >= reward.cost;
-              const isEditing = editingId === reward.id;
-
-              if (isEditing) {
-                return (
-                  <motion.div key={reward.id} layout className="col-span-2 bg-card border border-primary/30 rounded-2xl p-4 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => setShowEmojiPicker(true)}
-                        className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
-                        {editState.emoji.startsWith("data:")
-                          ? <img src={editState.emoji} alt="" className="w-full h-full object-cover" />
-                          : <span className="text-2xl">{editState.emoji}</span>}
-                      </button>
-                      <input className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={editState.label} onChange={(e) => setEditState((s) => ({ ...s, label: e.target.value }))} placeholder="Naziv nagrade" autoFocus />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input type="number" min="1" className="w-24 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={editState.cost} onChange={(e) => setEditState((s) => ({ ...s, cost: e.target.value }))} placeholder="Bodovi" />
-                      <span className="text-sm text-muted-foreground font-semibold">bodova</span>
-                      <button onClick={() => saveEdit(reward.id)} className="ml-auto w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
-                        <Check className="w-5 h-5" />
-                      </button>
-                      <button onClick={() => setEditingId(null)} className="w-9 h-9 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition">
-                        <X className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </motion.div>
-                );
-              }
 
               return (
                 <motion.div key={reward.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
@@ -308,38 +339,11 @@ export default function Nagrade() {
 
             {/* Add new reward */}
             <motion.div layout className="col-span-2">
-              {adding ? (
-                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-primary/30 rounded-2xl p-4 space-y-3">
-                  <p className="font-bold text-sm">Nova nagrada</p>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => setShowNewEmojiPicker(true)}
-                      className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
-                      {newState.emoji.startsWith("data:")
-                        ? <img src={newState.emoji} alt="" className="w-full h-full object-cover" />
-                        : <span className="text-2xl">{newState.emoji}</span>}
-                    </button>
-                    <input className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                      value={newState.label} onChange={(e) => setNewState((s) => ({ ...s, label: e.target.value }))} placeholder="Naziv nagrade" autoFocus />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input type="number" min="1" className="w-24 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                      value={newState.cost} onChange={(e) => setNewState((s) => ({ ...s, cost: e.target.value }))} placeholder="Bodovi" />
-                    <span className="text-sm text-muted-foreground font-semibold">bodova</span>
-                    <button onClick={handleAddReward} className="ml-auto w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
-                      <Check className="w-5 h-5" />
-                    </button>
-                    <button onClick={() => setAdding(false)} className="w-9 h-9 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition">
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-                </motion.div>
-              ) : (
-                <button data-testid="button-add-reward" onClick={() => setAdding(true)}
-                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
-                  <Plus className="w-4 h-4" />
-                  Dodaj nagradu
-                </button>
-              )}
+              <button data-testid="button-add-reward" onClick={() => setAdding(true)}
+                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
+                <Plus className="w-4 h-4" />
+                Dodaj nagradu
+              </button>
             </motion.div>
           </div>
         </>

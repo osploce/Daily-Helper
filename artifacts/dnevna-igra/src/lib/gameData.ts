@@ -255,12 +255,17 @@ export const CUSTOM_CAT_BG_OPTIONS = [
   { id: "emerald", label: "Smaragdna", bgClass: "bg-emerald-600" },
 ];
 
+export const CATEGORY_ICON_BG_MAP: Record<string, string> = {
+  zdravlje: "bg-rose-500", dom: "bg-amber-500",
+  socijalno: "bg-sky-500", um: "bg-violet-500", tijelo: "bg-emerald-500",
+};
+
 export const CUSTOM_CAT_ICONS = [
   "📚", "🎸", "🎵", "⚽", "🏋️", "🎨", "✈️", "🧪", "🎯", "🎬",
   "🌿", "💻", "🍳", "🐕", "🏊", "🧘", "📷", "🎭", "🚴", "🎮",
   "🌱", "💪", "🎤", "🏃", "🧩", "🌍", "🎓", "🔬", "🎪", "🧁",
-  "🛶", "🎻", "🌺", "🦋", "🧵", "🪴", "🎿", "🏄", "🎊", "🍜",
-  "🧸", "🪆", "✏️", "🖍️", "🏫", "🛝", "🎒", "📐", "🪀", "🎡",
+  "🛶", "🎻", "🌺", "🦋", "🧵", "🌸", "🎿", "🏄", "🎊", "🍜",
+  "🧸", "🌷", "✏️", "🖍️", "🏫", "🎢", "🎒", "📐", "🪀", "🎡",
 ];
 
 export interface RewardDef {

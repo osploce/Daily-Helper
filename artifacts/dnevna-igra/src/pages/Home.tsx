@@ -6,6 +6,7 @@ import {
   getPlayerName, setPlayerName, getStats, getTodayProgress, getTodayCompleted, getEffectiveTasks,
   getAvatar, setAvatar, getCustomAvatarImg, setCustomAvatarImg, getProfileBackground, setProfileBackground,
   getProfileTextColor, setProfileTextColor, getAppTheme, setAppTheme, getCurrentUser, updateUserAccount,
+  getRedemptionHistory,
 } from "@/lib/gameStorage";
 import {
   getLevel, CATEGORY_ICON_BG, CATEGORIES, Category, AVATAR_OPTIONS,
@@ -49,6 +50,7 @@ export default function Home() {
   const [, setLocation] = useLocation();
   const level = getLevel(stats.totalXp);
   const todayCompleted = getTodayCompleted();
+  const [redeemedCount] = useState(() => getRedemptionHistory().length);
 
   function handlePrint() {
     const catTasks = getEffectiveTasks();
@@ -522,7 +524,7 @@ export default function Home() {
           <Gift className="w-6 h-6 text-pink-500" />
           <div>
             <p className="font-bold text-base">Nagrade</p>
-            <p className="text-xs text-muted-foreground">{stats.totalXp} bod. raspoloživo</p>
+            <p className="text-xs text-muted-foreground">{stats.totalXp} bod. · {redeemedCount} iskorišteno</p>
           </div>
         </div>
         <ChevronRight className="w-4 h-4 text-muted-foreground" />
