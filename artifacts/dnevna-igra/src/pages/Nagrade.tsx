@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Pencil, Trash2, Check, X, Gift, History, Printer, BarChart2, Camera, Globe } from "lucide-react";
 import {
   getStats, getEffectiveRewards, addCustomReward, deleteReward, editReward, redeemReward,
-  getRedemptionHistory, deleteRedemptionRecord, RedemptionRecord,
+  getRedemptionHistory, deleteRedemptionRecord, editRedemptionRecord, RedemptionRecord,
 } from "@/lib/gameStorage";
 import type { RewardDef } from "@/lib/gameData";
 import { BingSearchModal } from "@/components/BingSearchModal";
@@ -157,6 +157,10 @@ export default function Nagrade() {
   const [toast, setToast] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [pendingDeleteRecordId, setPendingDeleteRecordId] = useState<string | null>(null);
+  const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+  const [editRecordLabel, setEditRecordLabel] = useState("");
+  const [editRecordEmoji, setEditRecordEmoji] = useState("🎁");
+  const [showRecordEmojiPicker, setShowRecordEmojiPicker] = useState(false);
   const [mainTab, setMainTab] = useState<MainTab>("nagrade");
   const [historyView, setHistoryView] = useState<"kronolosko" | "sazetak">("kronolosko");
   const [history, setHistory] = useState<RedemptionRecord[]>(() => getRedemptionHistory());
@@ -214,6 +218,12 @@ export default function Nagrade() {
           <ConfirmDialog
             onConfirm={() => { deleteRedemptionRecord(pendingDeleteRecordId); setPendingDeleteRecordId(null); refresh(); }}
             onCancel={() => setPendingDeleteRecordId(null)} />
+        )}
+        {showRecordEmojiPicker && (
+          <EmojiPickerModal current={editRecordEmoji}
+            onSelect={(em) => { setEditRecordEmoji(em); setShowRecordEmojiPicker(false); }}
+            onUpload={(url) => { setEditRecordEmoji(url); setShowRecordEmojiPicker(false); }}
+            onClose={() => setShowRecordEmojiPicker(false)} />
         )}
         {showEmojiPicker && (
           <EmojiPickerModal current={editState.emoji}
@@ -307,6 +317,15 @@ export default function Nagrade() {
         </button>
       </div>
 
+      {/* Balance — always visible above tabs */}
+      <div className="bg-primary/10 border border-primary/20 rounded-2xl px-4 py-3 flex items-center gap-3">
+        <Gift className="w-6 h-6 text-primary" />
+        <div>
+          <span className="font-black text-primary text-xl">{stats.totalXp}</span>
+          <span className="text-sm font-semibold text-muted-foreground ml-1.5">bodova na raspolaganju</span>
+        </div>
+      </div>
+
       {/* Main tabs */}
       <div className="flex rounded-2xl overflow-hidden border border-card-border">
         <button onClick={() => setMainTab("nagrade")}
@@ -322,18 +341,39 @@ export default function Nagrade() {
         </button>
       </div>
 
+      {/* Edit history record modal */}
+      {editingRecordId && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4" onClick={() => setEditingRecordId(null)}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            onClick={(e) => e.stopPropagation()} className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4">
+            <p className="font-bold text-lg">Izmijeni zapis</p>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setShowRecordEmojiPicker(true)}
+                className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
+                {isImg(editRecordEmoji)
+                  ? <img src={editRecordEmoji} alt="" className="w-full h-full object-cover" />
+                  : <span className="text-2xl">{editRecordEmoji}</span>}
+              </button>
+              <input className="flex-1 border border-input rounded-xl px-3 py-2 text-sm font-semibold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                value={editRecordLabel} onChange={(e) => setEditRecordLabel(e.target.value)} placeholder="Naziv nagrade" autoFocus />
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setEditingRecordId(null)} className="flex-1 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition">Odustani</button>
+              <button onClick={() => {
+                if (editRecordLabel.trim()) {
+                  editRedemptionRecord(editingRecordId, editRecordLabel.trim(), editRecordEmoji);
+                  setEditingRecordId(null);
+                  refresh();
+                }
+              }} className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition">Spremi</button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
       {/* ── NAGRADE TAB ── */}
       {mainTab === "nagrade" && (
         <>
-          {/* Balance */}
-          <div className="bg-primary/10 border border-primary/20 rounded-2xl px-4 py-3 flex items-center gap-3">
-            <Gift className="w-6 h-6 text-primary" />
-            <div>
-              <span className="font-black text-primary text-xl">{stats.totalXp}</span>
-              <span className="text-sm font-semibold text-muted-foreground ml-1.5">bodova na raspolaganju</span>
-            </div>
-          </div>
-
           {/* Rewards grid */}
           <div className="grid grid-cols-2 gap-3">
             {rewards.map((reward) => {
@@ -417,6 +457,10 @@ export default function Nagrade() {
                         <p className="text-xs text-muted-foreground">{r.date}{r.cost ? ` · ${r.cost} bod.` : ""}</p>
                       </div>
                       <span className="text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5 shrink-0">#{sortedHistory.length - idx}</span>
+                      <button onClick={() => { setEditingRecordId(r.id); setEditRecordLabel(r.rewardLabel); setEditRecordEmoji(r.rewardEmoji); }}
+                        className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition shrink-0">
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
                       <button onClick={() => setPendingDeleteRecordId(r.id)}
                         className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition shrink-0">
                         <Trash2 className="w-3.5 h-3.5" />

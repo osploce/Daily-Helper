@@ -634,6 +634,14 @@ function addRedemptionRecord(reward: RewardDef) {
   localStorage.setItem(sk("redemptions"), JSON.stringify(history));
 }
 
+export function editRedemptionRecord(recordId: string, label: string, emoji: string): void {
+  const history = getRedemptionHistory();
+  const idx = history.findIndex((r) => r.id === recordId);
+  if (idx < 0) return;
+  history[idx] = { ...history[idx], rewardLabel: label, rewardEmoji: emoji };
+  localStorage.setItem(sk("redemptions"), JSON.stringify(history));
+}
+
 export function deleteRedemptionRecord(recordId: string): void {
   const history = getRedemptionHistory();
   const record = history.find((r) => r.id === recordId);

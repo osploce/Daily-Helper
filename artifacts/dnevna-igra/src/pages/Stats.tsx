@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Printer } from "lucide-react";
-import { getDayHistory } from "@/lib/gameStorage";
-import { DayRecord } from "@/lib/gameStorage";
+import { Printer, Star, Gift } from "lucide-react";
+import {
+  getDayHistory, getStats, getRedemptionHistory, getBadgeHistory,
+} from "@/lib/gameStorage";
 
 type View = "tjedan" | "mjesec" | "godina";
 
@@ -103,6 +104,9 @@ function MonthCalendar({ bars }: { bars: { label: string; value: number; date: s
 export default function Stats() {
   const [view, setView] = useState<View>("tjedan");
   const history = getDayHistory();
+  const stats = getStats();
+  const redemptionHistory = getRedemptionHistory();
+  const badgeHistory = getBadgeHistory();
 
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -277,6 +281,55 @@ export default function Stats() {
           <EmptyState />
         )}
       </div>
+
+      {/* Earned badges (last 7) */}
+      {badgeHistory.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Star className="w-4 h-4 text-primary" />
+            <h3 className="text-lg font-bold">Osvoj. bedževi</h3>
+            <span className="ml-auto text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5">{badgeHistory.length} ukupno</span>
+          </div>
+          <div className="space-y-2">
+            {[...badgeHistory].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5).map((r, i) => (
+              <div key={`${r.badgeId}-${r.timestamp}`}
+                className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
+                <span className="text-2xl shrink-0">{r.icon}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-sm truncate">{r.label}</p>
+                  <p className="text-xs text-muted-foreground">{r.date}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Redeemed rewards (last 7) */}
+      {redemptionHistory.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Gift className="w-4 h-4 text-primary" />
+            <h3 className="text-lg font-bold">Iskorišt. nagrade</h3>
+            <span className="ml-auto text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5">{redemptionHistory.length} ukupno</span>
+          </div>
+          <div className="space-y-2">
+            {[...redemptionHistory].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5).map((r) => (
+              <div key={r.id}
+                className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
+                <span className="text-2xl shrink-0">{r.rewardEmoji}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-sm truncate">{r.rewardLabel}</p>
+                  <p className="text-xs text-muted-foreground">{r.date}</p>
+                </div>
+                {r.cost > 0 && (
+                  <span className="text-xs font-bold text-rose-500 shrink-0">−{r.cost} bod.</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Activity log (last 5 days with data) */}
       {hasAnyData && (

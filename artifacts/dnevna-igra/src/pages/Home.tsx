@@ -466,7 +466,7 @@ export default function Home() {
                     {bgTab === "slika" && (
                       <div className="space-y-2">
                         <button onClick={() => bgFileRef.current?.click()}
-                          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-muted rounded-xl py-3.5 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-primary transition">
+                          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-yellow-400 rounded-xl py-3.5 text-sm font-semibold text-yellow-600 hover:bg-yellow-50 transition">
                           <Camera className="w-4 h-4" /> Slika iz galerije
                         </button>
                         <button onClick={() => setShowBgBing(true)}

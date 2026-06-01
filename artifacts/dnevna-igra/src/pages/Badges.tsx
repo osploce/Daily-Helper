@@ -452,26 +452,38 @@ export default function Badges() {
               {historyView === "kronolosko" && (
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-muted-foreground">Ukupno: {badgeHistory.length} osvoj. bedževa</p>
-                  {[...badgeHistory].sort((a, b) => b.timestamp - a.timestamp).map((r, idx) => (
-                    <motion.div key={`${r.badgeId}-${r.timestamp}`} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}
-                      className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
-                      {isImg(r.icon)
-                        ? <img src={r.icon} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
-                        : <span className="text-2xl shrink-0">{r.icon}</span>}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-bold text-sm truncate">{r.label}</p>
-                        <p className="text-xs text-muted-foreground">{r.date}</p>
-                      </div>
-                      <span className="text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5 shrink-0">#{badgeHistory.length - idx}</span>
-                    </motion.div>
-                  ))}
+                  {[...badgeHistory].sort((a, b) => b.timestamp - a.timestamp).map((r, idx) => {
+                    const allIds = [...visibleBuiltIn.map(b => b.id), ...customBadges.map(b => b.id)];
+                    const cidx = allIds.indexOf(r.badgeId);
+                    const colorClass = BADGE_COLORS[(cidx >= 0 ? cidx : idx) % BADGE_COLORS.length];
+                    const builtIn = visibleBuiltIn.find(b => b.id === r.badgeId);
+                    const custom = customBadges.find(b => b.id === r.badgeId);
+                    const iconStr = builtIn ? (customizations[builtIn.id]?.icon ?? ICON_EMOJI[builtIn.icon] ?? "⭐")
+                      : custom ? custom.icon
+                      : (ICON_EMOJI[r.icon] ?? r.icon);
+                    return (
+                      <motion.div key={`${r.badgeId}-${r.timestamp}`} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}
+                        className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${colorClass} flex items-center justify-center text-white shadow-sm shrink-0`}>
+                          {isImg(iconStr)
+                            ? <img src={iconStr} alt="" className="w-6 h-6 rounded-full object-cover" />
+                            : <span className="text-lg">{iconStr}</span>}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-sm truncate">{r.label}</p>
+                          <p className="text-xs text-muted-foreground">{r.date}</p>
+                        </div>
+                        <span className="text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5 shrink-0">#{badgeHistory.length - idx}</span>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               )}
 
               {historyView === "sazetak" && (() => {
-                const summaryMap: Record<string, { label: string; icon: string; count: number; dates: string[] }> = {};
+                const summaryMap: Record<string, { badgeId: string; label: string; icon: string; count: number; dates: string[] }> = {};
                 for (const r of badgeHistory) {
-                  if (!summaryMap[r.badgeId]) summaryMap[r.badgeId] = { label: r.label, icon: r.icon, count: 0, dates: [] };
+                  if (!summaryMap[r.badgeId]) summaryMap[r.badgeId] = { badgeId: r.badgeId, label: r.label, icon: r.icon, count: 0, dates: [] };
                   summaryMap[r.badgeId].count += 1;
                   summaryMap[r.badgeId].dates.push(r.date);
                 }
@@ -479,19 +491,30 @@ export default function Badges() {
                 return (
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-muted-foreground">{summaryList.length} vrsta bedževa osvoj.</p>
-                    {summaryList.map((s, idx) => (
+                    {summaryList.map((s, idx) => {
+                      const allIds = [...visibleBuiltIn.map(b => b.id), ...customBadges.map(b => b.id)];
+                      const cidx = allIds.indexOf(s.badgeId ?? "");
+                      const colorClass = BADGE_COLORS[(cidx >= 0 ? cidx : idx) % BADGE_COLORS.length];
+                      const builtIn = visibleBuiltIn.find(b => b.id === s.badgeId);
+                      const custom = customBadges.find(b => b.id === s.badgeId);
+                      const iconStr = builtIn ? (customizations[builtIn.id]?.icon ?? ICON_EMOJI[builtIn.icon] ?? "⭐")
+                        : custom ? custom.icon
+                        : (ICON_EMOJI[s.icon] ?? s.icon);
+                      return (
                       <motion.div key={s.label} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.03 }}
                         className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
-                        {isImg(s.icon)
-                          ? <img src={s.icon} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
-                          : <span className="text-2xl shrink-0">{s.icon}</span>}
+                        <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${colorClass} flex items-center justify-center text-white shadow-sm shrink-0`}>
+                          {isImg(iconStr)
+                            ? <img src={iconStr} alt="" className="w-6 h-6 rounded-full object-cover" />
+                            : <span className="text-lg">{iconStr}</span>}
+                        </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-bold text-sm truncate">{s.label}</p>
                           <p className="text-xs text-muted-foreground">{s.dates.slice(-3).join(", ")}</p>
                         </div>
                         <span className="text-lg font-black text-primary shrink-0">{s.count}×</span>
                       </motion.div>
-                    ))}
+                    ); })}
                   </div>
                 );
               })()}
