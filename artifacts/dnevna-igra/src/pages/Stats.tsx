@@ -214,7 +214,7 @@ export default function Stats() {
     <table><thead><tr><th>Datum</th><th>Zadaci</th><th>%</th><th>XP</th></tr></thead><tbody>${actRows}</tbody></table>
     </body></html>`;
     const w = window.open("", "_blank");
-    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400); }
+    if (w) { w.document.write(html); w.document.close(); w.addEventListener("afterprint", () => w.close()); setTimeout(() => w.print(), 400); }
   }
 
   return (

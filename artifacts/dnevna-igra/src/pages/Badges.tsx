@@ -128,7 +128,7 @@ h1{text-align:center;font-size:24px;margin-bottom:4px}.sub{text-align:center;col
 <p class="sub">Daily Helper App · ${playerName} · ${new Date().toLocaleDateString("hr-HR")}.</p>
 <div class="grid">${badgeHtml}</div>
 <div class="footer">Ispisano iz Daily Helper App</div>
-<script>window.onload=()=>{window.print()};<\/script></body></html>`;
+<script>window.onload=()=>{window.print()};window.onafterprint=()=>{window.close()};<\/script></body></html>`;
   const w = window.open("", "_blank");
   if (w) { w.document.write(html); w.document.close(); }
 }
@@ -331,8 +331,10 @@ export default function Badges() {
 
         {/* Add badge form or button */}
         {addingBadge ? (
+          <>
+          <div className="fixed inset-0 z-[10]" onClick={() => { setAddingBadge(false); setNewLabel(""); setNewDesc(""); setShowIconPicker(false); }} />
           <motion.div layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-            className="col-span-2 bg-card border border-primary/30 rounded-2xl p-4 space-y-3 shadow-sm">
+            className="col-span-2 bg-card border border-primary/30 rounded-2xl p-4 space-y-3 shadow-sm relative z-[11]">
             <p className="font-bold text-sm">Novi bedž</p>
 
             {/* Icon pick */}
@@ -379,6 +381,7 @@ export default function Badges() {
               </button>
             </div>
           </motion.div>
+          </>
         ) : (
           <motion.div layout className="col-span-2">
             <button onClick={() => setAddingBadge(true)}

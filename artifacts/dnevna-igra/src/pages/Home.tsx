@@ -83,7 +83,7 @@ export default function Home() {
     <tbody>${catRows}</tbody></table>
     </body></html>`;
     const w = window.open("", "_blank");
-    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400); }
+    if (w) { w.document.write(html); w.document.close(); w.addEventListener("afterprint", () => w.close()); setTimeout(() => w.print(), 400); }
   }
 
   const rawDate = new Date().toLocaleDateString("hr-HR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -472,7 +472,7 @@ export default function Home() {
             const iconBg = CATEGORY_ICON_BG[cat];
             return (
               <motion.div key={cat} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + idx * 0.06 }}
-                onClick={() => setLocation("/zadaci")}
+                onClick={() => setLocation("/zadaci?cat=" + cat)}
                 className="bg-card border border-card-border rounded-2xl p-4 flex items-center gap-4 shadow-sm cursor-pointer hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]">
                 <div className={`w-11 h-11 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
                   {CATEGORY_ICONS[cat]}

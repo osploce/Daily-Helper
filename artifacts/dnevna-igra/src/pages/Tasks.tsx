@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2, Circle, Pencil, Trash2, Plus, Check, X,
@@ -314,6 +314,20 @@ export default function Tasks() {
   const [showIconPicker, setShowIconPicker] = useState(false);
   const catImgRef = useRef<HTMLInputElement>(null);
 
+  const [showPrintOptions, setShowPrintOptions] = useState(false);
+  const [printSelectedCats, setPrintSelectedCats] = useState<string[]>([]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const catId = params.get("cat");
+    if (catId) {
+      setTimeout(() => {
+        const el = document.getElementById(`cat-section-${catId}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+    }
+  }, []);
+
   function refresh() {
     setEffectiveTasks(getEffectiveTasks());
     setCompleted(getTodayCompleted());
@@ -375,17 +389,28 @@ export default function Tasks() {
 
   const totalTasks = effectiveTasks.length;
   const doneCount = completed.filter((id) => effectiveTasks.some((t) => t.id === id)).length;
+  const allCatsForPrint = [
+    ...BUILT_IN.filter((c) => !deletedBuiltIn.includes(c)).map((c) => ({ id: c, label: builtInLabels[c] ?? CATEGORIES[c].label })),
+    ...customCats.map((c) => ({ id: c.id, label: c.label })),
+  ];
+  const totalCats = allCatsForPrint.length;
+  const earnedXp = effectiveTasks.filter((t) => completed.includes(t.id)).reduce((s, t) => s + t.xp, 0);
+  const totalPossibleXp = effectiveTasks.reduce((s, t) => s + t.xp, 0);
 
-  function handlePrint() {
+  function openPrintOptions() {
+    setPrintSelectedCats(allCatsForPrint.map((c) => c.id));
+    setShowPrintOptions(true);
+  }
+
+  function doPrint(selectedCatIds: string[]) {
     const now = new Date();
     const dateStr = now.toLocaleDateString("hr-HR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    const allCats = [
-      ...BUILT_IN.filter((cat) => !deletedBuiltIn.includes(cat)).map((cat) => ({
-        id: cat, label: builtInLabels[cat] ?? CATEGORIES[cat].label,
-      })),
-      ...customCats.map((cat) => ({ id: cat.id, label: cat.label })),
-    ];
-    const sections = allCats.map((cat) => {
+    const catsToUse = allCatsForPrint.filter((c) => selectedCatIds.includes(c.id));
+    const selTasks = effectiveTasks.filter((t) => catsToUse.some((c) => c.id === t.category));
+    const selDone = selTasks.filter((t) => completed.includes(t.id)).length;
+    const selEarned = selTasks.filter((t) => completed.includes(t.id)).reduce((s, t) => s + t.xp, 0);
+    const selTotal = selTasks.reduce((s, t) => s + t.xp, 0);
+    const sections = catsToUse.map((cat) => {
       const tasks = effectiveTasks.filter((t) => t.category === cat.id);
       if (tasks.length === 0) return "";
       const rows = tasks.map((t) => {
@@ -394,14 +419,19 @@ export default function Tasks() {
       }).join("");
       return `<div style="margin-bottom:20px"><h3 style="font-size:15px;font-weight:bold;margin-bottom:6px;padding-bottom:4px;border-bottom:2px solid #e5e5e5">${cat.label}</h3><table style="width:100%;border-collapse:collapse">${rows}</table></div>`;
     }).join("");
+    const statsHtml = `<div style="display:flex;gap:12px;margin-bottom:20px">
+      <div style="background:#f5f5f5;padding:10px 14px;border-radius:10px;text-align:center;flex:1"><div style="font-size:20px;font-weight:900">${catsToUse.length}</div><div style="font-size:10px;color:#888">Kategorije</div></div>
+      <div style="background:#f5f5f5;padding:10px 14px;border-radius:10px;text-align:center;flex:1"><div style="font-size:20px;font-weight:900">${selDone}/${selTasks.length}</div><div style="font-size:10px;color:#888">Zadaci</div></div>
+      <div style="background:#f5f5f5;padding:10px 14px;border-radius:10px;text-align:center;flex:1"><div style="font-size:20px;font-weight:900">${selEarned}/${selTotal}</div><div style="font-size:10px;color:#888">Bodovi</div></div>
+    </div>`;
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zadaci — Daily Helper</title>
     <style>body{font-family:sans-serif;padding:24px;max-width:600px;margin:0 auto}@media print{body{padding:10px}}</style></head><body>
     <p style="font-size:12px;color:#aaa;text-align:right">${dateStr}</p>
     <h1 style="font-size:22px;margin-bottom:4px">Današnji zadaci</h1>
-    <p style="color:#666;font-size:13px;margin-bottom:20px">${doneCount}/${totalTasks} završeno</p>
-    ${sections}</body></html>`;
+    <p style="color:#666;font-size:13px;margin-bottom:16px">${selDone}/${selTasks.length} završeno</p>
+    ${statsHtml}${sections}</body></html>`;
     const w = window.open("", "_blank");
-    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400); }
+    if (w) { w.document.write(html); w.document.close(); w.addEventListener("afterprint", () => w.close()); setTimeout(() => w.print(), 400); }
   }
 
   return (
@@ -424,7 +454,7 @@ export default function Tasks() {
           <h2 className="text-2xl font-bold">Današnji zadaci</h2>
           <p className="text-muted-foreground text-base mt-0.5">{doneCount}/{totalTasks} završeno</p>
         </div>
-        <button onClick={handlePrint} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60 mt-1">
+        <button onClick={openPrintOptions} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60 mt-1">
           <Printer className="w-3.5 h-3.5" />
           Ispiši
         </button>
@@ -443,41 +473,65 @@ export default function Tasks() {
       {BUILT_IN.filter((cat) => !deletedBuiltIn.includes(cat)).map((cat) => {
         const label = builtInLabels[cat] ?? CATEGORIES[cat].label;
         return (
-          <CategorySection key={cat}
-            catId={cat} catLabel={label} catIcon={CATEGORY_ICONS[cat]} catBg={CATEGORY_ICON_BG[cat]}
-            canRename canDelete
-            onRenameCategory={(newLabel) => { renameBuiltInCategory(cat, newLabel); refresh(); }}
-            onDeleteCategory={() => setPendingDelete({ type: "builtinCat", id: cat })}
-            effectiveTasks={effectiveTasks} completed={completed}
-            onComplete={handleComplete}
-            onDeleteTask={(id) => setPendingDelete({ type: "task", id })}
-            onEditTask={handleEditTask} onAddTask={handleAddTask} />
+          <div key={cat} id={`cat-section-${cat}`}>
+            <CategorySection
+              catId={cat} catLabel={label} catIcon={CATEGORY_ICONS[cat]} catBg={CATEGORY_ICON_BG[cat]}
+              canRename canDelete
+              onRenameCategory={(newLabel) => { renameBuiltInCategory(cat, newLabel); refresh(); }}
+              onDeleteCategory={() => setPendingDelete({ type: "builtinCat", id: cat })}
+              effectiveTasks={effectiveTasks} completed={completed}
+              onComplete={handleComplete}
+              onDeleteTask={(id) => setPendingDelete({ type: "task", id })}
+              onEditTask={handleEditTask} onAddTask={handleAddTask} />
+          </div>
         );
       })}
 
       {/* Custom categories */}
       {customCats.map((cat) => (
-        <CategorySection key={cat.id}
-          catId={cat.id}
-          catLabel={cat.label}
-          catIcon={cat.emoji.startsWith("data:")
-            ? <img src={cat.emoji} alt="" className="w-5 h-5 rounded-full object-cover" />
-            : <span className="text-lg">{cat.emoji}</span>}
-          catBg={cat.bgClass}
-          canRename canDelete
-          onRenameCategory={(newLabel) => { renameCustomCategory(cat.id, newLabel); refresh(); }}
-          onDeleteCategory={() => setPendingDelete({ type: "customCat", id: cat.id })}
-          effectiveTasks={effectiveTasks} completed={completed}
-          onComplete={handleComplete}
-          onDeleteTask={(id) => setPendingDelete({ type: "task", id })}
-          onEditTask={handleEditTask} onAddTask={handleAddTask} />
+        <div key={cat.id} id={`cat-section-${cat.id}`}>
+          <CategorySection
+            catId={cat.id}
+            catLabel={cat.label}
+            catIcon={cat.emoji.startsWith("data:")
+              ? <img src={cat.emoji} alt="" className="w-5 h-5 rounded-full object-cover" />
+              : <span className="text-lg">{cat.emoji}</span>}
+            catBg={cat.bgClass}
+            canRename canDelete
+            onRenameCategory={(newLabel) => { renameCustomCategory(cat.id, newLabel); refresh(); }}
+            onDeleteCategory={() => setPendingDelete({ type: "customCat", id: cat.id })}
+            effectiveTasks={effectiveTasks} completed={completed}
+            onComplete={handleComplete}
+            onDeleteTask={(id) => setPendingDelete({ type: "task", id })}
+            onEditTask={handleEditTask} onAddTask={handleAddTask} />
+        </div>
       ))}
+
+      {/* ── STATS BAR ── */}
+      <div className="bg-muted/50 border border-card-border rounded-2xl px-4 py-3 flex items-center justify-around text-center">
+        <div>
+          <div className="text-xl font-black text-primary">{totalCats}</div>
+          <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Kategorije</div>
+        </div>
+        <div className="w-px h-8 bg-card-border" />
+        <div>
+          <div className="text-xl font-black text-primary">{totalTasks}</div>
+          <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Zadaci</div>
+        </div>
+        <div className="w-px h-8 bg-card-border" />
+        <div>
+          <div className="text-xl font-black text-primary">{earnedXp}<span className="text-sm font-semibold text-muted-foreground">/{totalPossibleXp}</span></div>
+          <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Bodovi</div>
+        </div>
+      </div>
 
       {/* ── DODAJ KATEGORIJU ── */}
       <div className="border-t border-card-border pt-5">
         {addingCategory ? (
-          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-            className="bg-card border border-card-border rounded-2xl p-4 space-y-4 shadow-sm">
+          <>
+            <div className="fixed inset-0 z-[10]" onClick={() => { setAddingCategory(false); setNewCatLabel(""); setShowIconPicker(false); }} />
+            <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+              className="bg-card border border-card-border rounded-2xl p-4 space-y-4 shadow-sm relative z-[11]">
             <p className="font-bold">Nova kategorija</p>
 
             {/* Name + icon trigger */}
@@ -545,6 +599,7 @@ export default function Tasks() {
               </button>
             </div>
           </motion.div>
+          </>
         ) : (
           <button data-testid="button-add-category" onClick={() => setAddingCategory(true)}
             className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
@@ -553,6 +608,40 @@ export default function Tasks() {
           </button>
         )}
       </div>
+
+      {/* ── PRINT OPTIONS MODAL ── */}
+      {showPrintOptions && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-4 pb-6" onClick={() => setShowPrintOptions(false)}>
+          <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
+            className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-bold text-lg">Odaberi što ispisati</h3>
+            <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+              {allCatsForPrint.map((cat) => (
+                <label key={cat.id} className="flex items-center gap-3 py-2 px-1 rounded-xl cursor-pointer hover:bg-muted/60 transition">
+                  <input type="checkbox" className="w-4 h-4 rounded accent-primary"
+                    checked={printSelectedCats.includes(cat.id)}
+                    onChange={(e) => setPrintSelectedCats((prev) =>
+                      e.target.checked ? [...prev, cat.id] : prev.filter((id) => id !== cat.id)
+                    )} />
+                  <span className="text-sm font-semibold">{cat.label}</span>
+                </label>
+              ))}
+            </div>
+            <div className="flex gap-3 pt-1">
+              <button onClick={() => setShowPrintOptions(false)}
+                className="flex-1 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition">
+                Odustani
+              </button>
+              <button
+                onClick={() => { doPrint(printSelectedCats); setShowPrintOptions(false); }}
+                disabled={printSelectedCats.length === 0}
+                className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition disabled:opacity-40">
+                <Printer className="w-4 h-4" /> Ispiši
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }
