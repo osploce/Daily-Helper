@@ -32,7 +32,7 @@ const NAV = [
 function NavBar() {
   const [location, setLocation] = useLocation();
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-card-border shadow-lg">
+    <nav className="fixed top-0 left-0 right-0 z-40 bg-card border-b border-card-border shadow-md">
       <div className="max-w-lg mx-auto flex">
         {NAV.map((item) => {
           const active = location === item.path;
@@ -352,8 +352,8 @@ function AppContent() {
 
   return (
     <>
-      <div className="min-h-screen bg-background pb-24">
-        <div className="max-w-lg mx-auto px-4 pt-6">
+      <div className="min-h-screen bg-background pt-16 pb-6">
+        <div className="max-w-lg mx-auto px-4 pt-4">
           <Switch>
             <Route path="/" component={Home} />
             <Route path="/zadaci" component={Tasks} />

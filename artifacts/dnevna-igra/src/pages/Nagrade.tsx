@@ -289,9 +289,16 @@ export default function Nagrade() {
       )}
 
       {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold">Nagrade</h2>
-        <p className="text-muted-foreground text-base mt-0.5">Zamijeni bodove za nagrade...</p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Nagrade</h2>
+          <p className="text-muted-foreground text-base mt-0.5">Zamijeni bodove za nagrade...</p>
+        </div>
+        <button onClick={() => handlePrint(history)}
+          className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60 mt-1">
+          <Printer className="w-3.5 h-3.5" />
+          Ispiši
+        </button>
       </div>
 
       {/* Main tabs */}

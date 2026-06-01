@@ -49,6 +49,7 @@ export default function Home() {
   const [printCats, setPrintCats] = useState<Set<Category>>(new Set(categoryList));
   const [printTaskIds, setPrintTaskIds] = useState<Set<string>>(new Set<string>());
   const [showBgBing, setShowBgBing] = useState(false);
+  const [showAvatarBing, setShowAvatarBing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bgFileRef = useRef<HTMLInputElement>(null);
   const currentUser = getCurrentUser();
@@ -272,6 +273,11 @@ export default function Home() {
           onSelect={(url) => { const nb = { type: "image" as const, value: url }; setBgState(nb); setProfileBackground(nb); setShowBgBing(false); }}
           onClose={() => setShowBgBing(false)} />
       )}
+      {showAvatarBing && (
+        <BingSearchModal
+          onSelect={(url) => { setCustomImg(url); setCustomAvatarImg(url); selectAvatar("custom"); setShowAvatarBing(false); }}
+          onClose={() => setShowAvatarBing(false)} />
+      )}
 
       <AnimatePresence>
         {showUserSwitcher && (
@@ -384,17 +390,22 @@ export default function Home() {
                       </div>
                     </div>
 
-                    {/* Gallery upload in Profil tab */}
-                    <div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5">Slika iz galerije</p>
+                    {/* Gallery/Internet upload in Profil tab */}
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Slika avatara</p>
                       <button onClick={() => fileInputRef.current?.click()}
-                        className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-3 text-sm font-semibold text-primary hover:bg-primary/5 transition">
-                        <ImagePlus className="w-4 h-4" />
-                        {avatar === "custom" && customImg ? "Zamijeni sliku avatara" : "Dodaj sliku iz galerije"}
+                        className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+                        <Camera className="w-4 h-4" />
+                        Slika iz galerije
+                      </button>
+                      <button onClick={() => setShowAvatarBing(true)}
+                        className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2.5 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+                        <Globe className="w-4 h-4" />
+                        Slika s interneta
                       </button>
                       {avatar === "custom" && customImg && (
                         <button onClick={() => { selectAvatar("sun"); setCustomImg(null); setCustomAvatarImg(""); }}
-                          className="mt-1.5 text-xs text-rose-500 font-semibold underline">
+                          className="text-xs text-rose-500 font-semibold underline">
                           Ukloni sliku
                         </button>
                       )}
@@ -478,7 +489,7 @@ export default function Home() {
                   <>
                     {/* Sub-tab switcher */}
                     <div className="flex rounded-xl overflow-hidden border border-input text-xs font-bold">
-                      {([["tema", "Tema"], ["font", "Font"], ["boja", "Boja teksta"], ["velicina", "Veličina"]] as [TemaSubTab, string][]).map(([tab, label]) => (
+                      {([["tema", "Tema"], ["font", "Font"], ["boja", "Boja teksta"], ["velicina", "Veličina teksta"]] as [TemaSubTab, string][]).map(([tab, label]) => (
                         <button key={tab} onClick={() => setTemaSubTab(tab)}
                           className={`flex-1 py-2 transition-all ${temaSubTab === tab ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted/20"}`}>
                           {label}
@@ -600,6 +611,29 @@ export default function Home() {
           <p className="text-emerald-600 mt-1">Danas si završio/la sve zadatke.</p>
         </motion.div>
       )}
+
+      {/* ── STATS BAR ── */}
+      {(() => {
+        const allT = getEffectiveTasks();
+        const earnedXp = allT.filter((t) => todayCompleted.includes(t.id)).reduce((s, t) => s + t.xp, 0);
+        const totalXpPossible = allT.reduce((s, t) => s + t.xp, 0);
+        return (
+          <div className="bg-muted/50 border border-card-border rounded-2xl px-4 py-3 flex items-center justify-around text-center">
+            <div>
+              <div className="text-xl font-black text-primary">{categoryList.length}</div>
+              <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Kategorije</div>
+            </div>
+            <div>
+              <div className="text-xl font-black text-primary">{progress.completed}<span className="text-sm font-semibold text-muted-foreground">/{progress.total}</span></div>
+              <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Zadaci</div>
+            </div>
+            <div>
+              <div className="text-xl font-black text-primary">{earnedXp}<span className="text-sm font-semibold text-muted-foreground">/{totalXpPossible}</span></div>
+              <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Bodovi</div>
+            </div>
+          </div>
+        );
+      })()}
 
       <div onClick={() => setLocation("/bedzevi")}
         className="bg-card border border-card-border rounded-2xl p-4 flex items-center justify-between shadow-sm cursor-pointer hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]">

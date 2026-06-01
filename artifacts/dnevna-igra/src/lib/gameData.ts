@@ -164,7 +164,7 @@ export const AVATAR_OPTIONS = [
   { id: "icecream", emoji: "🍦" }, { id: "candy", emoji: "🍬" },
   { id: "cake", emoji: "🎂" }, { id: "cupcake", emoji: "🧁" },
   { id: "kite", emoji: "🪁" }, { id: "teddy", emoji: "🧸" },
-  { id: "bubbles", emoji: "🪼" }, { id: "yoyo", emoji: "🪀" },
+  { id: "bubbles", emoji: "🐠" }, { id: "yoyo", emoji: "🪀" },
 ];
 
 export const BG_PRESETS = [

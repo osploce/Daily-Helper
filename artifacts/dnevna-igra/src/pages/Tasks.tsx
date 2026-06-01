@@ -82,9 +82,8 @@ function CategorySection({
   const [addingTask, setAddingTask] = useState(false);
   const [newTaskLabel, setNewTaskLabel] = useState("");
   const [newTaskXp, setNewTaskXp] = useState(10);
-  const [renamingCat, setRenamingCat] = useState(false);
+  const [showEditCat, setShowEditCat] = useState(false);
   const [renameValue, setRenameValue] = useState("");
-  const [showCatIconPicker, setShowCatIconPicker] = useState(false);
   const [showCatBingSearch, setShowCatBingSearch] = useState(false);
   const catEditImgRef = useRef<HTMLInputElement>(null);
 
@@ -103,17 +102,17 @@ function CategorySection({
     onAddTask(trimmed, catId, newTaskXp);
     setNewTaskLabel(""); setNewTaskXp(10); setAddingTask(false);
   }
-  function startRename() { setRenameValue(catLabel); setRenamingCat(true); }
-  function commitRename() {
+  function openEditCat() { setRenameValue(catLabel); setShowEditCat(true); }
+  function commitEditCat() {
     const trimmed = renameValue.trim();
     if (trimmed && onRenameCategory) onRenameCategory(trimmed);
-    setRenamingCat(false);
+    setShowEditCat(false);
   }
   function handleCatIconUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => { if (onChangeIcon) { onChangeIcon(reader.result as string); setShowCatIconPicker(false); } };
+    reader.onload = () => { if (onChangeIcon) { onChangeIcon(reader.result as string); setShowEditCat(false); } };
     reader.readAsDataURL(file);
     e.target.value = "";
   }
@@ -131,13 +130,8 @@ function CategorySection({
         <div className={`w-9 h-9 rounded-xl ${catBg} flex items-center justify-center shrink-0 overflow-hidden`}>{catIcon}</div>
         <h3 className="text-base font-bold flex-1">{catLabel}</h3>
         <span className="text-sm font-semibold text-muted-foreground">{catDone}/{catTasks.length}</span>
-        {canChangeIcon && onChangeIcon && (
-          <button onClick={() => setShowCatIconPicker(true)} className="w-7 h-7 rounded-lg bg-violet-50 text-violet-500 flex items-center justify-center hover:bg-violet-100 transition" title="Promijeni ikonu">
-            <ImagePlus className="w-3.5 h-3.5" />
-          </button>
-        )}
-        {canRename && (
-          <button onClick={startRename} className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition" title="Preimenuj">
+        {(canRename || (canChangeIcon && onChangeIcon)) && (
+          <button onClick={openEditCat} className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition" title="Uredi kategoriju">
             <Pencil className="w-3.5 h-3.5" />
           </button>
         )}
@@ -181,18 +175,48 @@ function CategorySection({
         Dodaj zadatak
       </button>
 
-      {/* ── Rename category modal ── */}
-      {renamingCat && (
-        <div className={mb} onClick={() => setRenamingCat(false)}>
+      {/* ── Combined edit category modal ── */}
+      {showEditCat && (
+        <div className={mb} onClick={() => setShowEditCat(false)}>
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            onClick={(e) => e.stopPropagation()} className={mc}>
-            <p className="font-bold text-lg">Preimenuj kategoriju</p>
-            <input className={inp} value={renameValue} onChange={(e) => setRenameValue(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenamingCat(false); }}
-              autoFocus />
+            onClick={(e) => e.stopPropagation()} className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4 max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <p className="font-bold text-lg">Uredi kategoriju</p>
+              <button onClick={() => setShowEditCat(false)} className="text-xl font-bold text-muted-foreground hover:text-foreground transition">✕</button>
+            </div>
+            {canRename && onRenameCategory && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Naziv</p>
+                <input className={inp} value={renameValue} onChange={(e) => setRenameValue(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") commitEditCat(); if (e.key === "Escape") setShowEditCat(false); }}
+                  placeholder="Naziv kategorije" autoFocus />
+              </div>
+            )}
+            {canChangeIcon && onChangeIcon && (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Ikona / slika</p>
+                <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                  {CUSTOM_CAT_ICONS.map((em) => (
+                    <button key={em} onClick={() => onChangeIcon(em)}
+                      className="text-2xl p-1.5 rounded-xl border-2 border-transparent hover:border-muted transition-all">{em}</button>
+                  ))}
+                </div>
+                <button onClick={() => catEditImgRef.current?.click()}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+                  <Camera className="w-4 h-4" /> Slika iz galerije
+                </button>
+                <button onClick={() => { setShowEditCat(false); setShowCatBingSearch(true); }}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2.5 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+                  <Globe className="w-4 h-4" /> Slika s interneta
+                </button>
+                <input ref={catEditImgRef} type="file" accept="image/*" className="hidden" onChange={handleCatIconUpload} />
+              </div>
+            )}
             <div className="flex gap-3">
-              <button onClick={() => setRenamingCat(false)} className={bs}>Odustani</button>
-              <button onClick={commitRename} className={bp}>Spremi</button>
+              <button onClick={() => setShowEditCat(false)} className={bs}>Zatvori</button>
+              {canRename && onRenameCategory && (
+                <button onClick={commitEditCat} className={bp}>Spremi naziv</button>
+              )}
             </div>
           </motion.div>
         </div>
@@ -249,30 +273,6 @@ function CategorySection({
         </div>
       )}
 
-      {/* ── Change icon modal ── */}
-      {showCatIconPicker && (
-        <div className={mb} onClick={() => setShowCatIconPicker(false)}>
-          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            onClick={(e) => e.stopPropagation()} className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-3 max-h-[80vh] overflow-y-auto">
-            <p className="font-bold text-lg">Promijeni ikonu kategorije</p>
-            <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto">
-              {CUSTOM_CAT_ICONS.map((em) => (
-                <button key={em} onClick={() => { onChangeIcon!(em); setShowCatIconPicker(false); }}
-                  className="text-2xl p-1.5 rounded-xl border-2 border-transparent hover:border-muted transition-all">{em}</button>
-              ))}
-            </div>
-            <button onClick={() => catEditImgRef.current?.click()}
-              className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition">
-              <Camera className="w-4 h-4" /> Slika iz galerije
-            </button>
-            <button onClick={() => { setShowCatIconPicker(false); setShowCatBingSearch(true); }}
-              className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2.5 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
-              <Globe className="w-4 h-4" /> Slika s interneta
-            </button>
-            <input ref={catEditImgRef} type="file" accept="image/*" className="hidden" onChange={handleCatIconUpload} />
-          </motion.div>
-        </div>
-      )}
       {showCatBingSearch && (
         <BingSearchModal onSelect={(url) => { onChangeIcon!(url); setShowCatBingSearch(false); }} onClose={() => setShowCatBingSearch(false)} />
       )}
@@ -535,30 +535,22 @@ export default function Tasks() {
         </div>
       ))}
 
-      {/* ── STATS BAR ── */}
-      <div className="bg-muted/50 border border-card-border rounded-2xl px-4 py-3 flex items-center justify-around text-center">
-        <div>
-          <div className="text-xl font-black text-primary">{totalCats}</div>
-          <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Kategorije</div>
-        </div>
-        <div>
-          <div className="text-xl font-black text-primary">{doneCount}<span className="text-sm font-semibold text-muted-foreground">/{totalTasks}</span></div>
-          <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Zadaci</div>
-        </div>
-        <div>
-          <div className="text-xl font-black text-primary">{earnedXp}<span className="text-sm font-semibold text-muted-foreground">/{totalPossibleXp}</span></div>
-          <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Bodovi</div>
-        </div>
-      </div>
-
       {/* ── DODAJ KATEGORIJU ── */}
-      <div className="border-t border-card-border pt-5">
-        {addingCategory ? (
-          <>
-            <div className="fixed inset-0 z-[10]" onClick={() => { setAddingCategory(false); setNewCatLabel(""); setShowIconPicker(false); }} />
-            <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-              className="bg-card border border-card-border rounded-2xl p-4 space-y-4 shadow-sm relative z-[11]">
-            <p className="font-bold">Nova kategorija</p>
+      <button data-testid="button-add-category" onClick={() => setAddingCategory(true)}
+        className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
+        <Plus className="w-4 h-4" />
+        Dodaj novu kategoriju
+      </button>
+
+      {addingCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" onClick={() => { setAddingCategory(false); setNewCatLabel(""); setShowIconPicker(false); }}>
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.18 }}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <p className="font-bold text-lg">Nova kategorija</p>
+              <button onClick={() => { setAddingCategory(false); setNewCatLabel(""); setShowIconPicker(false); }} className="text-xl font-bold text-muted-foreground hover:text-foreground transition">✕</button>
+            </div>
 
             {/* Name + icon trigger */}
             <div className="flex items-center gap-2">
@@ -621,8 +613,8 @@ export default function Tasks() {
               </div>
               <span className="font-bold flex-1 truncate">{newCatLabel || "Naziv kategorije"}</span>
               <button data-testid="button-save-new-category" onClick={handleAddCategory}
-                className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-200 transition">
-                <Check className="w-5 h-5" />
+                className="px-4 h-9 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition">
+                Spremi
               </button>
               <button onClick={() => { setAddingCategory(false); setNewCatLabel(""); setShowIconPicker(false); }}
                 className="w-9 h-9 rounded-xl bg-muted text-muted-foreground flex items-center justify-center hover:bg-muted/80 transition">
@@ -630,15 +622,8 @@ export default function Tasks() {
               </button>
             </div>
           </motion.div>
-          </>
-        ) : (
-          <button data-testid="button-add-category" onClick={() => setAddingCategory(true)}
-            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
-            <Plus className="w-4 h-4" />
-            Dodaj novu kategoriju
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {showNewCatBingSearch && (
         <BingSearchModal onSelect={(url) => { setNewCatEmoji(url); setShowNewCatBingSearch(false); }} onClose={() => setShowNewCatBingSearch(false)} />
