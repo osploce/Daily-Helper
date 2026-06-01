@@ -103,7 +103,7 @@ function EmojiPickerModal({
           <button onClick={() => imgRef.current?.click()}
             className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-3 text-sm font-semibold text-primary hover:bg-primary/5 transition">
             <Camera className="w-4 h-4" />
-            Odaberi sliku iz galerije
+            Slika iz galerije
           </button>
           <button onClick={() => setShowBing(true)}
             className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-3 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">

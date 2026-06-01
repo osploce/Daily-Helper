@@ -263,7 +263,7 @@ function CategorySection({
             </div>
             <button onClick={() => catEditImgRef.current?.click()}
               className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition">
-              <Camera className="w-4 h-4" /> Odaberi iz galerije
+              <Camera className="w-4 h-4" /> Slika iz galerije
             </button>
             <button onClick={() => { setShowCatIconPicker(false); setShowCatBingSearch(true); }}
               className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2.5 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
@@ -590,7 +590,7 @@ export default function Tasks() {
                 <button onClick={() => catImgRef.current?.click()}
                   className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition">
                   <Camera className="w-4 h-4" />
-                  Odaberi sliku iz galerije
+                  Slika iz galerije
                 </button>
                 <button onClick={() => { setShowIconPicker(false); setShowNewCatBingSearch(true); }}
                   className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2.5 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">

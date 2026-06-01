@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Printer, Pencil, Trash2, Check, X, Plus, Lock, Star as StarIcon, Globe } from "lucide-react";
+import { Printer, Pencil, Trash2, Check, X, Plus, Lock, Star as StarIcon, Globe, Camera } from "lucide-react";
 import {
   Star, CheckCircle2, Award, Trophy, Flame, Zap, Crown,
   Heart, Users, Home, Brain, Activity, Gem, Briefcase,
@@ -327,7 +327,7 @@ export default function Badges() {
                 </div>
                 <button onClick={() => editImgRef.current?.click()}
                   className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition">
-                  Odaberi sliku iz galerije
+                  <Camera className="w-4 h-4" /> Slika iz galerije
                 </button>
                 <button onClick={() => { setShowEditIconPicker(false); setShowBingEditSearch(true); }}
                   className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
@@ -396,73 +396,78 @@ export default function Badges() {
           return renderBadgeCard(badge.id, badge.label, badge.description, icon, badge.icon, earnedCustom.includes(badge.id), true);
         })}
 
-        {/* Add badge form or button */}
-        {addingBadge ? (
-          <>
-          <div className="fixed inset-0 z-[10]" onClick={() => { setAddingBadge(false); setNewLabel(""); setNewDesc(""); setShowIconPicker(false); }} />
-          <motion.div layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-            className="col-span-2 bg-card border border-primary/30 rounded-2xl p-4 space-y-3 shadow-sm relative z-[11]">
-            <p className="font-bold text-sm">Novi bedž</p>
-
-            {/* Icon pick */}
-            <div className="flex items-center gap-2">
-              <button onClick={() => setShowIconPicker((v) => !v)}
-                className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
-                {isImg(newIcon)
-                  ? <img src={newIcon} alt="" className="w-full h-full object-cover" />
-                  : <span className="text-2xl">{newIcon}</span>}
-              </button>
-              <div className="flex-1 space-y-2">
-                <input className="w-full border border-input rounded-xl px-3 py-2 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                  value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="Naziv bedža" autoFocus />
-                <input className="w-full border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                  value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Opis" />
-              </div>
-            </div>
-
-            {showIconPicker && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {BADGE_ICON_EMOJIS.map((em) => (
-                    <button key={em} onClick={() => { setNewIcon(em); setShowIconPicker(false); }}
-                      className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${newIcon === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
-                      {em}
-                    </button>
-                  ))}
-                </div>
-                <button onClick={() => imgRef.current?.click()}
-                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition">
-                  Odaberi sliku iz galerije
-                </button>
-                <button onClick={() => { setShowIconPicker(false); setShowBingNewSearch(true); }}
-                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
-                  <Globe className="w-4 h-4" /> Slika s interneta
-                </button>
-                <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={handleIconImageUpload} />
-              </motion.div>
-            )}
-
-            <div className="flex gap-2">
-              <button onClick={handleAddBadge} className="flex-1 py-2 rounded-xl bg-emerald-100 text-emerald-700 font-bold text-sm hover:bg-emerald-200 transition flex items-center justify-center gap-1">
-                <Check className="w-4 h-4" /> Dodaj
-              </button>
-              <button onClick={() => { setAddingBadge(false); setShowIconPicker(false); }}
-                className="flex-1 py-2 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition flex items-center justify-center gap-1">
-                <X className="w-4 h-4" /> Odustani
-              </button>
-            </div>
-          </motion.div>
-          </>
-        ) : (
-          <motion.div layout className="col-span-2">
-            <button onClick={() => setAddingBadge(true)}
-              className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
-              <Plus className="w-4 h-4" />
-              Dodaj novi bedž
-            </button>
-          </motion.div>
-        )}
+        <motion.div layout className="col-span-2">
+          <button onClick={() => setAddingBadge(true)}
+            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
+            <Plus className="w-4 h-4" />
+            Dodaj novi bedž
+          </button>
+        </motion.div>
       </div>
+
+      {/* Add badge — centered modal */}
+      <AnimatePresence>
+        {addingBadge && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+            onClick={() => { setAddingBadge(false); setNewLabel(""); setNewDesc(""); setShowIconPicker(false); }}>
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+              <div className="flex items-center justify-between">
+                <p className="font-bold text-base">Novi bedž</p>
+                <button onClick={() => { setAddingBadge(false); setShowIconPicker(false); }} className="text-muted-foreground font-bold text-xl leading-none">✕</button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button onClick={() => setShowIconPicker((v) => !v)}
+                  className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
+                  {isImg(newIcon)
+                    ? <img src={newIcon} alt="" className="w-full h-full object-cover" />
+                    : <span className="text-2xl">{newIcon}</span>}
+                </button>
+                <div className="flex-1 space-y-2">
+                  <input className="w-full border border-input rounded-xl px-3 py-2 text-sm font-bold bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                    value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="Naziv bedža" autoFocus />
+                  <input className="w-full border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                    value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Opis" />
+                </div>
+              </div>
+
+              {showIconPicker && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
+                  <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                    {BADGE_ICON_EMOJIS.map((em) => (
+                      <button key={em} onClick={() => { setNewIcon(em); setShowIconPicker(false); }}
+                        className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${newIcon === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={() => imgRef.current?.click()}
+                    className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+                    <Camera className="w-4 h-4" /> Slika iz galerije
+                  </button>
+                  <button onClick={() => { setShowIconPicker(false); setShowBingNewSearch(true); }}
+                    className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+                    <Globe className="w-4 h-4" /> Slika s interneta
+                  </button>
+                  <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={handleIconImageUpload} />
+                </motion.div>
+              )}
+
+              <div className="flex gap-2">
+                <button onClick={handleAddBadge} className="flex-1 py-2.5 rounded-xl bg-emerald-100 text-emerald-700 font-bold text-sm hover:bg-emerald-200 transition flex items-center justify-center gap-1">
+                  <Check className="w-4 h-4" /> Dodaj
+                </button>
+                <button onClick={() => { setAddingBadge(false); setShowIconPicker(false); }}
+                  className="flex-1 py-2.5 rounded-xl bg-muted text-muted-foreground font-bold text-sm hover:bg-muted/80 transition flex items-center justify-center gap-1">
+                  <X className="w-4 h-4" /> Odustani
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

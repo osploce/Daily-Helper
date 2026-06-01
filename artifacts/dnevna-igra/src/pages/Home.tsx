@@ -358,7 +358,7 @@ export default function Home() {
                       <div className="space-y-2">
                         <button onClick={() => bgFileRef.current?.click()}
                           className="w-full border-2 border-dashed border-muted rounded-xl py-4 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-primary transition">
-                          📷 Odaberi sliku iz galerije
+                          <Camera className="w-4 h-4" /> Slika iz galerije
                         </button>
                         <input ref={bgFileRef} type="file" accept="image/*" className="hidden" onChange={handleBgImageUpload} />
                         {bg.type === "image" && (

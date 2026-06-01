@@ -236,9 +236,9 @@ export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; 
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-end" onClick={onClose}>
-      <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
-        className="bg-card rounded-t-3xl w-full max-w-lg mx-auto p-6 space-y-4 max-h-[85vh] overflow-y-auto"
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center px-4" onClick={onClose}>
+      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+        className="bg-card rounded-3xl w-full max-w-sm p-6 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl"
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-bold">Korisnici</h3>
@@ -303,7 +303,7 @@ export function UserSwitcherModal({ onClose, onSwitch }: { onClose: () => void; 
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {AVATAR_OPTIONS.slice(0, 21).map((opt) => (
+              {AVATAR_OPTIONS.map((opt) => (
                 <button key={opt.id} onClick={() => setNewAvatar(opt.id)}
                   className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${newAvatar === opt.id ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
                   {opt.emoji}
