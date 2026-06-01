@@ -164,7 +164,7 @@ export const AVATAR_OPTIONS = [
   { id: "icecream", emoji: "🍦" }, { id: "candy", emoji: "🍬" },
   { id: "cake", emoji: "🎂" }, { id: "cupcake", emoji: "🧁" },
   { id: "kite", emoji: "🪁" }, { id: "teddy", emoji: "🧸" },
-  { id: "bubbles", emoji: "🫧" }, { id: "yoyo", emoji: "🪀" },
+  { id: "bubbles", emoji: "🪼" }, { id: "yoyo", emoji: "🪀" },
 ];
 
 export const BG_PRESETS = [
@@ -307,7 +307,6 @@ export const REWARDS: RewardDef[] = [
   { id: "r11", label: "Nova knjiga", emoji: "📚", cost: 70 },
   { id: "r12", label: "Dan bez obaveza", emoji: "🧘", cost: 100 },
   { id: "r13", label: "Sladoled", emoji: "🍦", cost: 15 },
-  { id: "r14", label: "Popodnevna šetnja", emoji: "🌿", cost: 20 },
   { id: "r15", label: "Društvena igra", emoji: "🎲", cost: 30 },
   { id: "r16", label: "Vožnja bicikla", emoji: "🚴", cost: 35 },
   { id: "r17", label: "Kreativno stvaranje", emoji: "🎨", cost: 35 },

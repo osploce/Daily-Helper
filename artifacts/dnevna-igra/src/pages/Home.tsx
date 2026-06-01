@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Palette, ChevronDown, ChevronUp, ImagePlus, Gift, Printer, ChevronRight } from "lucide-react";
+import { Flame, Star, TrendingUp, CheckCircle2, HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Palette, ChevronDown, ChevronUp, ImagePlus, Gift, Printer, ChevronRight, Globe } from "lucide-react";
 import {
   getPlayerName, setPlayerName, getStats, getTodayProgress, getTodayCompleted, getEffectiveTasks,
   getAvatar, setAvatar, getCustomAvatarImg, setCustomAvatarImg, getProfileBackground, setProfileBackground,
@@ -14,6 +14,7 @@ import {
 } from "@/lib/gameData";
 import { applyTheme } from "@/lib/theme";
 import { UserSwitcherModal } from "@/App";
+import { BingSearchModal } from "@/components/BingSearchModal";
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   zdravlje: <HeartPulse className="w-5 h-5 text-white" />,
@@ -43,6 +44,11 @@ export default function Home() {
   const [editName, setEditName] = useState("");
   const [bgTab, setBgTab] = useState<BgTab>("boja");
   const [showUserSwitcher, setShowUserSwitcher] = useState(false);
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [printProfile, setPrintProfile] = useState(true);
+  const [printCats, setPrintCats] = useState<Set<Category>>(new Set(categoryList));
+  const [printTaskIds, setPrintTaskIds] = useState<Set<string>>(new Set<string>());
+  const [showBgBing, setShowBgBing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bgFileRef = useRef<HTMLInputElement>(null);
   const currentUser = getCurrentUser();
@@ -52,40 +58,64 @@ export default function Home() {
   const todayCompleted = getTodayCompleted();
   const [redeemedCount] = useState(() => getRedemptionHistory().length);
 
-  function handlePrint() {
-    const catTasks = getEffectiveTasks();
+  function openPrintModal() {
+    const all = getEffectiveTasks();
+    setPrintTaskIds(new Set(all.map((t) => t.id)));
+    setPrintCats(new Set(categoryList));
+    setPrintProfile(true);
+    setShowPrintModal(true);
+  }
+
+  function handlePrintSelected() {
+    const allTasks = getEffectiveTasks();
     const done = getTodayCompleted();
-    const catRows = categoryList.map((cat) => {
-      const tasks = catTasks.filter((t) => t.category === cat);
-      const doneN = done.filter((id) => tasks.some((t) => t.id === id)).length;
-      const pct = tasks.length > 0 ? Math.round((doneN / tasks.length) * 100) : 0;
-      const info = CATEGORIES[cat];
-      return `<tr><td>${info.label}</td><td>${doneN}/${tasks.length}</td><td>${pct}%</td></tr>`;
-    }).join("");
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Daily Helper - Početna</title>
-    <style>body{font-family:sans-serif;padding:24px;max-width:600px;margin:0 auto}h1{font-size:22px;margin-bottom:4px}
-    .sub{color:#666;font-size:13px;margin-bottom:20px}.stats{display:flex;gap:16px;margin-bottom:20px}
-    .stat{background:#f5f5f5;padding:12px 16px;border-radius:10px;text-align:center}
-    .stat .val{font-size:24px;font-weight:900}.stat .lbl{font-size:11px;color:#888}
+    const lvl = getLevel(stats.totalXp);
+
+    const profileHtml = printProfile ? `
+      <h2 style="font-size:22px;margin:0 0 4px">${playerName}</h2>
+      <p style="color:#888;font-size:13px;margin-bottom:14px">Razina: ${lvl.label} (${lvl.progress}%)</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+        ${[
+          [stats.totalXp, "Bodova"],
+          [stats.currentStreak, "Niz dana"],
+          [stats.longestStreak, "Naj. niz"],
+          [stats.totalTasks, "Zadaća ukupno"],
+          [stats.earnedBadges.length, "Bedževi"],
+        ].map(([v, l]) => `<div style="background:#f5f5f5;padding:10px 14px;border-radius:10px;text-align:center;min-width:64px"><div style="font-size:20px;font-weight:900">${v}</div><div style="font-size:11px;color:#888">${l}</div></div>`).join("")}
+      </div>` : "";
+
+    const catSections = categoryList
+      .filter((cat) => printCats.has(cat))
+      .map((cat) => {
+        const tasks = allTasks.filter((t) => t.category === cat && printTaskIds.has(t.id));
+        if (!tasks.length) return "";
+        const info = CATEGORIES[cat];
+        const doneN = done.filter((id) => tasks.some((t) => t.id === id)).length;
+        const pct = tasks.length ? Math.round((doneN / tasks.length) * 100) : 0;
+        const rows = tasks.map((t) => {
+          const isDone = done.includes(t.id);
+          return `<tr><td style="padding:5px 8px 5px 16px;font-size:13px">${isDone ? "✅" : "☐"} ${t.label}</td><td style="padding:5px 8px;font-size:12px;color:#888;white-space:nowrap">${t.xp} bod.</td><td style="padding:5px 8px;font-size:12px;color:${isDone ? "#16a34a" : "#bbb"}">${isDone ? "Gotovo" : ""}</td></tr>`;
+        }).join("");
+        return `<tr style="background:#f0f0f0"><td colspan="3" style="padding:7px 8px;font-weight:700;font-size:14px">${info.label} — ${doneN}/${tasks.length} (${pct}%)</td></tr>${rows}`;
+      }).join("");
+
+    if (!profileHtml && !catSections) return;
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Daily Helper - Ispis</title>
+    <style>body{font-family:sans-serif;padding:24px;max-width:640px;margin:0 auto}
+    .date{font-size:11px;color:#aaa;text-align:right;margin-bottom:12px}
     table{width:100%;border-collapse:collapse;margin-top:8px}
-    th{text-align:left;font-size:12px;color:#888;padding:6px 8px;border-bottom:2px solid #e5e5e5}
-    td{padding:8px;border-bottom:1px solid #f0f0f0;font-size:14px}
-    .date{font-size:12px;color:#aaa;text-align:right}
-    </style></head><body>
+    th{text-align:left;font-size:11px;color:#888;padding:5px 8px;border-bottom:2px solid #e5e5e5}
+    td{border-bottom:1px solid #f0f0f0}h3{font-size:16px;margin:0 0 6px}
+    @media print{body{padding:12px}}</style></head><body>
     <p class="date">${dateStr}</p>
-    <h1>Pozdrav, ${playerName}!</h1>
-    <p class="sub">${level.label} — ${stats.totalXp} bodova (${level.progress}%)</p>
-    <div class="stats">
-      <div class="stat"><div class="val">${stats.currentStreak}</div><div class="lbl">Niz dana</div></div>
-      <div class="stat"><div class="val">${progress.completed}</div><div class="lbl">Danas</div></div>
-      <div class="stat"><div class="val">${stats.totalTasks}</div><div class="lbl">Ukupno</div></div>
-    </div>
-    <h2 style="font-size:16px;margin-bottom:8px">Današnje kategorije</h2>
-    <table><thead><tr><th>Kategorija</th><th>Izvršeno</th><th>%</th></tr></thead>
-    <tbody>${catRows}</tbody></table>
+    ${profileHtml}
+    ${catSections ? `<h3>Današnji zadaci</h3><table><thead><tr><th>Zadatak</th><th>XP</th><th>Status</th></tr></thead><tbody>${catSections}</tbody></table>` : ""}
     </body></html>`;
+
     const w = window.open("", "_blank");
     if (w) { w.document.write(html); w.document.close(); w.addEventListener("afterprint", () => w.close()); setTimeout(() => w.print(), 400); }
+    setShowPrintModal(false);
   }
 
   const rawDate = new Date().toLocaleDateString("hr-HR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -180,6 +210,69 @@ export default function Home() {
 
   return (
     <div className="space-y-5">
+      {/* ── PRINT MODAL ── */}
+      {showPrintModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" onClick={() => setShowPrintModal(false)}>
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <p className="font-bold text-lg flex items-center gap-2"><Printer className="w-5 h-5" /> Postavke ispisa</p>
+              <button onClick={() => setShowPrintModal(false)} className="text-muted-foreground font-bold text-xl">✕</button>
+            </div>
+            {/* Profile section */}
+            <div className="bg-muted/40 rounded-2xl p-3 space-y-1">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={printProfile} onChange={(e) => setPrintProfile(e.target.checked)} className="w-4 h-4 accent-primary rounded" />
+                <span className="font-bold text-sm">Podaci o profilu</span>
+              </label>
+              {printProfile && <p className="text-xs text-muted-foreground ml-6">Ime, razina, bodovi, niz dana, bedževi</p>}
+            </div>
+            {/* Categories + tasks */}
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Kategorije i zadaci</p>
+              {categoryList.map((cat) => {
+                const info = CATEGORIES[cat];
+                const catTasks = getEffectiveTasks().filter((t) => t.category === cat);
+                const catChecked = printCats.has(cat);
+                return (
+                  <div key={cat} className="bg-muted/30 rounded-2xl p-3 space-y-2">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" checked={catChecked}
+                        onChange={(e) => setPrintCats((prev) => { const n = new Set(prev); e.target.checked ? n.add(cat) : n.delete(cat); return n; })}
+                        className="w-4 h-4 accent-primary" />
+                      <span className="font-bold text-sm">{info.label}</span>
+                    </label>
+                    {catChecked && (
+                      <div className="space-y-1 ml-6">
+                        {catTasks.map((task) => (
+                          <label key={task.id} className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={printTaskIds.has(task.id)}
+                              onChange={(e) => setPrintTaskIds((prev) => { const n = new Set(prev); e.target.checked ? n.add(task.id) : n.delete(task.id); return n; })}
+                              className="w-3.5 h-3.5 accent-primary" />
+                            <span className="text-xs">{task.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <button onClick={handlePrintSelected}
+              className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition shadow-md">
+              <Printer className="w-4 h-4" /> Ispiši
+            </button>
+          </motion.div>
+        </div>
+      )}
+
+      {showBgBing && (
+        <BingSearchModal
+          onSelect={(url) => { const nb = { type: "image" as const, value: url }; setBgState(nb); setProfileBackground(nb); setShowBgBing(false); }}
+          onClose={() => setShowBgBing(false)} />
+      )}
+
       <AnimatePresence>
         {showUserSwitcher && (
           <UserSwitcherModal
@@ -205,9 +298,14 @@ export default function Home() {
           <div className="bg-gradient-to-br from-black/10 via-transparent to-white/10 p-5" style={textColorStyle}>
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs font-semibold uppercase tracking-wide opacity-60">{dateStr}</p>
-              <button onClick={() => setShowUserSwitcher(true)} className="w-8 h-8 rounded-xl bg-white/30 flex items-center justify-center hover:bg-white/50 transition" title="Promijeni korisnika">
-                <Users className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button onClick={openPrintModal} className="w-8 h-8 rounded-xl bg-white/30 flex items-center justify-center hover:bg-white/50 transition" title="Ispiši">
+                  <Printer className="w-4 h-4" />
+                </button>
+                <button onClick={() => setShowUserSwitcher(true)} className="w-8 h-8 rounded-xl bg-white/30 flex items-center justify-center hover:bg-white/50 transition" title="Promijeni korisnika">
+                  <Users className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center gap-4">
@@ -357,8 +455,12 @@ export default function Home() {
                     {bgTab === "slika" && (
                       <div className="space-y-2">
                         <button onClick={() => bgFileRef.current?.click()}
-                          className="w-full border-2 border-dashed border-muted rounded-xl py-4 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-primary transition">
+                          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-muted rounded-xl py-3.5 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-primary transition">
                           <Camera className="w-4 h-4" /> Slika iz galerije
+                        </button>
+                        <button onClick={() => setShowBgBing(true)}
+                          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-3.5 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+                          <Globe className="w-4 h-4" /> Slika s interneta
                         </button>
                         <input ref={bgFileRef} type="file" accept="image/*" className="hidden" onChange={handleBgImageUpload} />
                         {bg.type === "image" && (
@@ -460,10 +562,6 @@ export default function Home() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xl font-bold">Današnje kategorije</h2>
-          <button onClick={handlePrint} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60">
-            <Printer className="w-3.5 h-3.5" />
-            Ispiši
-          </button>
         </div>
         <div className="space-y-3">
           {categoryList.map((cat, idx) => {

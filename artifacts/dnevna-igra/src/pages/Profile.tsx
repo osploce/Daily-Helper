@@ -1,11 +1,12 @@
 import { useState, useRef } from "react";
 import { motion } from "framer-motion";
-import { Flame, Star, Trophy, CheckCircle2, TrendingUp, Camera, Palette } from "lucide-react";
+import { Flame, Star, Trophy, CheckCircle2, TrendingUp, Camera, Palette, Globe } from "lucide-react";
 import {
   getStats, getPlayerName, getAvatar, setAvatar, setPlayerName,
   getCustomAvatarImg, setCustomAvatarImg, getProfileBackground, setProfileBackground,
 } from "@/lib/gameStorage";
 import { getLevel, AVATAR_OPTIONS, BADGES, BG_PRESETS } from "@/lib/gameData";
+import { BingSearchModal } from "@/components/BingSearchModal";
 
 export default function Profile() {
   const [stats, setStats] = useState(getStats);
@@ -18,6 +19,8 @@ export default function Profile() {
   const [showBgPicker, setShowBgPicker] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bgFileRef = useRef<HTMLInputElement>(null);
+  const [showBingAvatar, setShowBingAvatar] = useState(false);
+  const [showBingBg, setShowBingBg] = useState(false);
 
   const level = getLevel(stats.totalXp);
   const badgeCount = stats.earnedBadges.length;
@@ -117,7 +120,7 @@ export default function Profile() {
                 onKeyDown={(e) => e.key === "Enter" && saveEdits()}
                 autoFocus
               />
-              <div className="flex gap-2 justify-center flex-wrap">
+              <div className="flex gap-2 justify-center flex-wrap max-h-40 overflow-y-auto">
                 {AVATAR_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -131,6 +134,14 @@ export default function Profile() {
                   </button>
                 ))}
               </div>
+              <button onClick={() => fileInputRef.current?.click()}
+                className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition bg-white/50">
+                <Camera className="w-4 h-4" /> Slika iz galerije
+              </button>
+              <button onClick={() => setShowBingAvatar(true)}
+                className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition bg-white/50">
+                <Globe className="w-4 h-4" /> Slika s interneta
+              </button>
               <button
                 data-testid="button-save-profile"
                 onClick={saveEdits}
@@ -207,9 +218,13 @@ export default function Profile() {
             <button
               data-testid="button-upload-bg"
               onClick={() => bgFileRef.current?.click()}
-              className="w-full border-2 border-dashed border-muted rounded-xl py-3 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-primary transition"
+              className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-muted rounded-xl py-3 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-primary transition"
             >
-              Učitaj sliku iz galerije
+              <Camera className="w-4 h-4" /> Slika iz galerije
+            </button>
+            <button onClick={() => setShowBingBg(true)}
+              className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-3 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+              <Globe className="w-4 h-4" /> Slika s interneta
             </button>
             <input ref={bgFileRef} type="file" accept="image/*" className="hidden" onChange={handleBgImageUpload} />
             {bg.type === "image" && (
@@ -223,6 +238,17 @@ export default function Profile() {
           </motion.div>
         )}
       </div>
+
+      {showBingAvatar && (
+        <BingSearchModal
+          onSelect={(url) => { setCustomImg(url); setCustomAvatarImg(url); setAvatarState("custom"); setAvatar("custom"); setShowBingAvatar(false); }}
+          onClose={() => setShowBingAvatar(false)} />
+      )}
+      {showBingBg && (
+        <BingSearchModal
+          onSelect={(url) => { const nb = { type: "image" as const, value: url }; setBgState(nb); setProfileBackground(nb); setShowBingBg(false); }}
+          onClose={() => setShowBingBg(false)} />
+      )}
 
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-3">
