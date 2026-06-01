@@ -187,7 +187,7 @@ function saveOverrides(o: TaskOverrides) {
 
 // ── BUILT-IN CATEGORY OVERRIDES ───────────────────────────────────────────────
 
-interface BuiltInCatOverride { label?: string; deleted?: boolean; }
+interface BuiltInCatOverride { label?: string; icon?: string; deleted?: boolean; }
 
 function getBuiltInCatOverrides(): Record<string, BuiltInCatOverride> {
   const raw = localStorage.getItem(sk("builtin_cat_overrides"));
@@ -210,6 +210,16 @@ export function getBuiltInCategoryLabel(catId: string): string | null {
 export function renameBuiltInCategory(catId: string, label: string) {
   const o = getBuiltInCatOverrides();
   o[catId] = { ...(o[catId] ?? {}), label };
+  saveBuiltInCatOverrides(o);
+}
+
+export function getBuiltInCategoryIcon(catId: string): string | null {
+  return getBuiltInCatOverrides()[catId]?.icon ?? null;
+}
+
+export function setBuiltInCategoryIcon(catId: string, icon: string) {
+  const o = getBuiltInCatOverrides();
+  o[catId] = { ...(o[catId] ?? {}), icon };
   saveBuiltInCatOverrides(o);
 }
 
@@ -297,6 +307,13 @@ export function renameCustomCategory(id: string, label: string) {
   const cats = getCustomCategories();
   const cat = cats.find((c) => c.id === id);
   if (cat) cat.label = label;
+  localStorage.setItem(sk("custom_cats"), JSON.stringify(cats));
+}
+
+export function editCustomCategoryIcon(id: string, emoji: string) {
+  const cats = getCustomCategories();
+  const cat = cats.find((c) => c.id === id);
+  if (cat) cat.emoji = emoji;
   localStorage.setItem(sk("custom_cats"), JSON.stringify(cats));
 }
 export function deleteCustomCategory(id: string) {

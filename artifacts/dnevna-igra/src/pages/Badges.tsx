@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Printer, Pencil, Trash2, Check, X, Plus, Lock, Star as StarIcon } from "lucide-react";
+import { Printer, Pencil, Trash2, Check, X, Plus, Lock, Star as StarIcon, Globe } from "lucide-react";
 import {
   Star, CheckCircle2, Award, Trophy, Flame, Zap, Crown,
   Heart, Users, Home, Brain, Activity, Gem, Briefcase,
@@ -14,6 +14,9 @@ import {
   getEarnedCustomBadges, toggleCustomBadgeEarned,
 } from "@/lib/gameStorage";
 import type { CustomBadgeDef } from "@/lib/gameStorage";
+import { BingSearchModal } from "@/components/BingSearchModal";
+
+const isImg = (s: string) => s.startsWith("data:") || s.startsWith("http");
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   star: <Star className="w-8 h-8" />,
@@ -60,8 +63,8 @@ const BADGE_ICON_EMOJIS = [
   "🏆","⭐","🎯","🥇","🎖️","💫","✨","🌟","🔥","⚡",
   "💎","👑","🦁","🚀","🛡️","🧠","💪","❤️","🤩","🎪",
   "🌈","🦋","🌸","🍀","🎁","🎉","🦄","🧸","🎨","🌻",
-  "🏅","🥈","🥉","🎀","🌠","🪄","🎭","🃏","🕹️","🎲",
-  "🧩","🏹","🪃","🎠","🌊","🗺️","🏔️","🌋","🗝️","🎗️",
+  "🏅","🥈","🥉","🎀","🌅","🎩","🎭","🃏","🎮","🎲",
+  "🧩","🏹","🏓","🎠","🌊","🌍","🗻","🌋","🔑","💝",
 ];
 
 type PendingDelete = { type: "builtin"; id: string } | { type: "custom"; id: string };
@@ -150,15 +153,15 @@ export default function Badges() {
   const [editIcon, setEditIcon] = useState("🏆");
   const [editIsCustom, setEditIsCustom] = useState(false);
   const [showEditIconPicker, setShowEditIconPicker] = useState(false);
-  const [editIconUrl, setEditIconUrl] = useState("");
+  const [showBingEditSearch, setShowBingEditSearch] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
   const [addingBadge, setAddingBadge] = useState(false);
   const [newLabel, setNewLabel] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newIcon, setNewIcon] = useState("🏆");
-  const [newIconUrl, setNewIconUrl] = useState("");
   const [showIconPicker, setShowIconPicker] = useState(false);
+  const [showBingNewSearch, setShowBingNewSearch] = useState(false);
   const imgRef = useRef<HTMLInputElement>(null);
   const editImgRef = useRef<HTMLInputElement>(null);
 
@@ -254,7 +257,7 @@ export default function Badges() {
         {isEarned ? (
           <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${colorClass} flex items-center justify-center text-white shadow-md`}>
             {typeof icon === "string"
-              ? (icon.startsWith("data:")
+              ? (isImg(icon)
                 ? <img src={icon} alt="" className="w-10 h-10 rounded-full object-cover" />
                 : <span className="text-3xl">{icon}</span>)
               : icon}
@@ -303,7 +306,7 @@ export default function Badges() {
             <div className="flex items-start gap-2">
               <button onClick={() => setShowEditIconPicker((v) => !v)}
                 className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
-                {editIcon.startsWith("data:")
+                {isImg(editIcon)
                   ? <img src={editIcon} alt="" className="w-full h-full object-cover" />
                   : <span className="text-2xl">{editIcon}</span>}
               </button>
@@ -326,12 +329,10 @@ export default function Badges() {
                   className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition">
                   Odaberi sliku iz galerije
                 </button>
-                <div className="flex gap-2">
-                  <input value={editIconUrl} onChange={(e) => setEditIconUrl(e.target.value)} placeholder="URL slike s interneta"
-                    className="flex-1 border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
-                  <button onClick={() => { if (editIconUrl.trim()) { setEditIcon(editIconUrl.trim()); setEditIconUrl(""); setShowEditIconPicker(false); } }}
-                    className="px-3 py-2 rounded-xl bg-primary/10 text-primary font-bold text-sm hover:bg-primary/20 transition">OK</button>
-                </div>
+                <button onClick={() => { setShowEditIconPicker(false); setShowBingEditSearch(true); }}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+                  <Globe className="w-4 h-4" /> Slika s interneta
+                </button>
                 <input ref={editImgRef} type="file" accept="image/*" className="hidden" onChange={handleEditIconUpload} />
               </div>
             )}
@@ -345,6 +346,13 @@ export default function Badges() {
             </div>
           </motion.div>
         </div>
+      )}
+
+      {showBingEditSearch && (
+        <BingSearchModal onSelect={(url) => { setEditIcon(url); setShowBingEditSearch(false); }} onClose={() => setShowBingEditSearch(false)} />
+      )}
+      {showBingNewSearch && (
+        <BingSearchModal onSelect={(url) => { setNewIcon(url); setShowBingNewSearch(false); }} onClose={() => setShowBingNewSearch(false)} />
       )}
 
       <div className="flex items-start justify-between">
@@ -374,7 +382,7 @@ export default function Badges() {
           const description = customizations[badge.id]?.description ?? badge.description;
           const customIconStr = customizations[badge.id]?.icon;
           const icon = customIconStr
-            ? (customIconStr.startsWith("data:")
+            ? (isImg(customIconStr)
               ? <img src={customIconStr} alt="" className="w-10 h-10 rounded-full object-cover" />
               : <span className="text-3xl">{customIconStr}</span>)
             : (ICON_MAP[badge.icon] ?? <StarIcon className="w-8 h-8" />);
@@ -400,7 +408,7 @@ export default function Badges() {
             <div className="flex items-center gap-2">
               <button onClick={() => setShowIconPicker((v) => !v)}
                 className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
-                {newIcon.startsWith("data:")
+                {isImg(newIcon)
                   ? <img src={newIcon} alt="" className="w-full h-full object-cover" />
                   : <span className="text-2xl">{newIcon}</span>}
               </button>
@@ -426,12 +434,10 @@ export default function Badges() {
                   className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition">
                   Odaberi sliku iz galerije
                 </button>
-                <div className="flex gap-2">
-                  <input value={newIconUrl} onChange={(e) => setNewIconUrl(e.target.value)} placeholder="URL slike s interneta"
-                    className="flex-1 border border-input rounded-xl px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary" />
-                  <button onClick={() => { if (newIconUrl.trim()) { setNewIcon(newIconUrl.trim()); setNewIconUrl(""); setShowIconPicker(false); } }}
-                    className="px-3 py-2 rounded-xl bg-primary/10 text-primary font-bold text-sm hover:bg-primary/20 transition">OK</button>
-                </div>
+                <button onClick={() => { setShowIconPicker(false); setShowBingNewSearch(true); }}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+                  <Globe className="w-4 h-4" /> Slika s interneta
+                </button>
                 <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={handleIconImageUpload} />
               </motion.div>
             )}

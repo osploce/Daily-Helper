@@ -2,16 +2,18 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2, Circle, Pencil, Trash2, Plus, Check, X,
-  HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Printer,
+  HeartPulse, House, Users, Lightbulb, Dumbbell, Camera, Printer, Globe, ImagePlus,
 } from "lucide-react";
 import { CATEGORIES, CATEGORY_ICON_BG, Category, CUSTOM_CAT_BG_OPTIONS, CUSTOM_CAT_ICONS } from "@/lib/gameData";
 import {
   getEffectiveTasks, getTodayCompleted, completeTask,
   addCustomTask, deleteTask, editTaskLabel, editTaskXp,
-  getCustomCategories, addCustomCategory, deleteCustomCategory, renameCustomCategory,
+  getCustomCategories, addCustomCategory, deleteCustomCategory, renameCustomCategory, editCustomCategoryIcon,
   getDeletedBuiltInCategories, getBuiltInCategoryLabel, renameBuiltInCategory, deleteBuiltInCategory,
+  getBuiltInCategoryIcon, setBuiltInCategoryIcon,
 } from "@/lib/gameStorage";
 import type { CustomCategoryDef } from "@/lib/gameData";
+import { BingSearchModal } from "@/components/BingSearchModal";
 
 const BUILT_IN: Category[] = ["zdravlje", "dom", "socijalno", "um", "tijelo"];
 
@@ -23,6 +25,8 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   tijelo: <Dumbbell className="w-5 h-5 text-white" />,
 };
 
+const isImgSrc = (s: string) => s.startsWith("data:") || s.startsWith("http");
+
 type PendingDelete =
   | { type: "task"; id: string }
   | { type: "customCat"; id: string }
@@ -32,7 +36,7 @@ interface XpFloat { id: string; xp: number; bonus: number }
 
 function CatIcon({ emoji, bgClass, size = "sm" }: { emoji: string; bgClass?: string; size?: "sm" | "md" }) {
   const dim = size === "md" ? "w-9 h-9 text-lg" : "w-5 h-5 text-base";
-  if (emoji.startsWith("data:")) {
+  if (isImgSrc(emoji)) {
     return <img src={emoji} alt="" className={`${size === "md" ? "w-9 h-9" : "w-5 h-5"} rounded-full object-cover`} />;
   }
   if (bgClass) {
@@ -52,8 +56,10 @@ interface CategorySectionProps {
   catBg: string;
   canRename?: boolean;
   canDelete?: boolean;
+  canChangeIcon?: boolean;
   onRenameCategory?: (label: string) => void;
   onDeleteCategory?: () => void;
+  onChangeIcon?: (icon: string) => void;
   effectiveTasks: ReturnType<typeof getEffectiveTasks>;
   completed: string[];
   onComplete: (id: string) => void;
@@ -64,7 +70,7 @@ interface CategorySectionProps {
 
 function CategorySection({
   catId, catLabel, catIcon, catBg,
-  canRename, canDelete, onRenameCategory, onDeleteCategory,
+  canRename, canDelete, canChangeIcon, onRenameCategory, onDeleteCategory, onChangeIcon,
   effectiveTasks, completed, onComplete, onDeleteTask, onEditTask, onAddTask,
 }: CategorySectionProps) {
   const catTasks = effectiveTasks.filter((t) => t.category === catId);
@@ -78,6 +84,9 @@ function CategorySection({
   const [newTaskXp, setNewTaskXp] = useState(10);
   const [renamingCat, setRenamingCat] = useState(false);
   const [renameValue, setRenameValue] = useState("");
+  const [showCatIconPicker, setShowCatIconPicker] = useState(false);
+  const [showCatBingSearch, setShowCatBingSearch] = useState(false);
+  const catEditImgRef = useRef<HTMLInputElement>(null);
 
   function startEdit(taskId: string, currentLabel: string, currentXp: number) {
     setEditingId(taskId); setEditingLabel(currentLabel); setEditingXp(currentXp);
@@ -100,6 +109,14 @@ function CategorySection({
     if (trimmed && onRenameCategory) onRenameCategory(trimmed);
     setRenamingCat(false);
   }
+  function handleCatIconUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { if (onChangeIcon) { onChangeIcon(reader.result as string); setShowCatIconPicker(false); } };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
 
   const mc = "bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-4";
   const mb = "fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4";
@@ -111,9 +128,14 @@ function CategorySection({
     <div className="space-y-2">
       {/* Category header */}
       <div className="flex items-center gap-3 mb-1">
-        <div className={`w-9 h-9 rounded-xl ${catBg} flex items-center justify-center shrink-0`}>{catIcon}</div>
+        <div className={`w-9 h-9 rounded-xl ${catBg} flex items-center justify-center shrink-0 overflow-hidden`}>{catIcon}</div>
         <h3 className="text-base font-bold flex-1">{catLabel}</h3>
         <span className="text-sm font-semibold text-muted-foreground">{catDone}/{catTasks.length}</span>
+        {canChangeIcon && onChangeIcon && (
+          <button onClick={() => setShowCatIconPicker(true)} className="w-7 h-7 rounded-lg bg-violet-50 text-violet-500 flex items-center justify-center hover:bg-violet-100 transition" title="Promijeni ikonu">
+            <ImagePlus className="w-3.5 h-3.5" />
+          </button>
+        )}
         {canRename && (
           <button onClick={startRename} className="w-7 h-7 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center hover:bg-sky-100 transition" title="Preimenuj">
             <Pencil className="w-3.5 h-3.5" />
@@ -226,6 +248,34 @@ function CategorySection({
           </motion.div>
         </div>
       )}
+
+      {/* ── Change icon modal ── */}
+      {showCatIconPicker && (
+        <div className={mb} onClick={() => setShowCatIconPicker(false)}>
+          <motion.div initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            onClick={(e) => e.stopPropagation()} className="bg-card rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-3 max-h-[80vh] overflow-y-auto">
+            <p className="font-bold text-lg">Promijeni ikonu kategorije</p>
+            <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto">
+              {CUSTOM_CAT_ICONS.map((em) => (
+                <button key={em} onClick={() => { onChangeIcon!(em); setShowCatIconPicker(false); }}
+                  className="text-2xl p-1.5 rounded-xl border-2 border-transparent hover:border-muted transition-all">{em}</button>
+              ))}
+            </div>
+            <button onClick={() => catEditImgRef.current?.click()}
+              className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+              <Camera className="w-4 h-4" /> Odaberi iz galerije
+            </button>
+            <button onClick={() => { setShowCatIconPicker(false); setShowCatBingSearch(true); }}
+              className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2.5 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+              <Globe className="w-4 h-4" /> Slika s interneta
+            </button>
+            <input ref={catEditImgRef} type="file" accept="image/*" className="hidden" onChange={handleCatIconUpload} />
+          </motion.div>
+        </div>
+      )}
+      {showCatBingSearch && (
+        <BingSearchModal onSelect={(url) => { onChangeIcon!(url); setShowCatBingSearch(false); }} onClose={() => setShowCatBingSearch(false)} />
+      )}
     </div>
   );
 }
@@ -266,6 +316,9 @@ export default function Tasks() {
   const [builtInLabels, setBuiltInLabels] = useState<Record<string, string | null>>(() =>
     Object.fromEntries(BUILT_IN.map((c) => [c, getBuiltInCategoryLabel(c)]))
   );
+  const [builtInIcons, setBuiltInIcons] = useState<Record<string, string | null>>(() =>
+    Object.fromEntries(BUILT_IN.map((c) => [c, getBuiltInCategoryIcon(c)]))
+  );
   const [floats, setFloats] = useState<XpFloat[]>([]);
   const [celebrating, setCelebrating] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
@@ -275,6 +328,7 @@ export default function Tasks() {
   const [newCatEmoji, setNewCatEmoji] = useState("📚");
   const [newCatBg, setNewCatBg] = useState("bg-violet-500");
   const [showIconPicker, setShowIconPicker] = useState(false);
+  const [showNewCatBingSearch, setShowNewCatBingSearch] = useState(false);
   const catImgRef = useRef<HTMLInputElement>(null);
 
   const [showPrintOptions, setShowPrintOptions] = useState(false);
@@ -298,6 +352,7 @@ export default function Tasks() {
     setCustomCats(getCustomCategories());
     setDeletedBuiltIn(getDeletedBuiltInCategories());
     setBuiltInLabels(Object.fromEntries(BUILT_IN.map((c) => [c, getBuiltInCategoryLabel(c)])));
+    setBuiltInIcons(Object.fromEntries(BUILT_IN.map((c) => [c, getBuiltInCategoryIcon(c)])));
   }
 
   const handleComplete = useCallback((taskId: string) => {
@@ -437,13 +492,20 @@ export default function Tasks() {
       {/* Built-in categories */}
       {BUILT_IN.filter((cat) => !deletedBuiltIn.includes(cat)).map((cat) => {
         const label = builtInLabels[cat] ?? CATEGORIES[cat].label;
+        const customIcon = builtInIcons[cat];
+        const catIconNode: React.ReactNode = customIcon
+          ? isImgSrc(customIcon)
+            ? <img src={customIcon} alt="" className="w-full h-full object-cover" />
+            : <span className="text-lg">{customIcon}</span>
+          : CATEGORY_ICONS[cat];
         return (
           <div key={cat} id={`cat-section-${cat}`}>
             <CategorySection
-              catId={cat} catLabel={label} catIcon={CATEGORY_ICONS[cat]} catBg={CATEGORY_ICON_BG[cat]}
-              canRename canDelete
+              catId={cat} catLabel={label} catIcon={catIconNode} catBg={CATEGORY_ICON_BG[cat]}
+              canRename canDelete canChangeIcon
               onRenameCategory={(newLabel) => { renameBuiltInCategory(cat, newLabel); refresh(); }}
               onDeleteCategory={() => setPendingDelete({ type: "builtinCat", id: cat })}
+              onChangeIcon={(icon) => { setBuiltInCategoryIcon(cat, icon); refresh(); }}
               effectiveTasks={effectiveTasks} completed={completed}
               onComplete={handleComplete}
               onDeleteTask={(id) => setPendingDelete({ type: "task", id })}
@@ -458,13 +520,14 @@ export default function Tasks() {
           <CategorySection
             catId={cat.id}
             catLabel={cat.label}
-            catIcon={cat.emoji.startsWith("data:")
-              ? <img src={cat.emoji} alt="" className="w-5 h-5 rounded-full object-cover" />
+            catIcon={isImgSrc(cat.emoji)
+              ? <img src={cat.emoji} alt="" className="w-full h-full object-cover" />
               : <span className="text-lg">{cat.emoji}</span>}
             catBg={cat.bgClass}
-            canRename canDelete
+            canRename canDelete canChangeIcon
             onRenameCategory={(newLabel) => { renameCustomCategory(cat.id, newLabel); refresh(); }}
             onDeleteCategory={() => setPendingDelete({ type: "customCat", id: cat.id })}
+            onChangeIcon={(icon) => { editCustomCategoryIcon(cat.id, icon); refresh(); }}
             effectiveTasks={effectiveTasks} completed={completed}
             onComplete={handleComplete}
             onDeleteTask={(id) => setPendingDelete({ type: "task", id })}
@@ -478,12 +541,10 @@ export default function Tasks() {
           <div className="text-xl font-black text-primary">{totalCats}</div>
           <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Kategorije</div>
         </div>
-        <div className="w-px h-8 bg-card-border" />
         <div>
-          <div className="text-xl font-black text-primary">{totalTasks}</div>
+          <div className="text-xl font-black text-primary">{doneCount}<span className="text-sm font-semibold text-muted-foreground">/{totalTasks}</span></div>
           <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Zadaci</div>
         </div>
-        <div className="w-px h-8 bg-card-border" />
         <div>
           <div className="text-xl font-black text-primary">{earnedXp}<span className="text-sm font-semibold text-muted-foreground">/{totalPossibleXp}</span></div>
           <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Bodovi</div>
@@ -503,7 +564,7 @@ export default function Tasks() {
             <div className="flex items-center gap-2">
               <button onClick={() => setShowIconPicker((v) => !v)}
                 className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
-                {newCatEmoji.startsWith("data:")
+                {isImgSrc(newCatEmoji)
                   ? <img src={newCatEmoji} alt="" className="w-full h-full object-cover" />
                   : <span className="text-2xl">{newCatEmoji}</span>}
               </button>
@@ -531,6 +592,11 @@ export default function Tasks() {
                   <Camera className="w-4 h-4" />
                   Odaberi sliku iz galerije
                 </button>
+                <button onClick={() => { setShowIconPicker(false); setShowNewCatBingSearch(true); }}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-2.5 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+                  <Globe className="w-4 h-4" />
+                  Slika s interneta
+                </button>
                 <input ref={catImgRef} type="file" accept="image/*" className="hidden" onChange={handleCatImageUpload} />
               </motion.div>
             )}
@@ -549,7 +615,7 @@ export default function Tasks() {
             {/* Preview + save/cancel */}
             <div className="flex items-center gap-3">
               <div className={`w-9 h-9 rounded-xl ${newCatBg} flex items-center justify-center overflow-hidden shrink-0`}>
-                {newCatEmoji.startsWith("data:")
+                {isImgSrc(newCatEmoji)
                   ? <img src={newCatEmoji} alt="" className="w-full h-full object-cover" />
                   : <span className="text-lg">{newCatEmoji}</span>}
               </div>
@@ -573,6 +639,10 @@ export default function Tasks() {
           </button>
         )}
       </div>
+
+      {showNewCatBingSearch && (
+        <BingSearchModal onSelect={(url) => { setNewCatEmoji(url); setShowNewCatBingSearch(false); }} onClose={() => setShowNewCatBingSearch(false)} />
+      )}
 
       {/* ── PRINT OPTIONS MODAL ── */}
       {showPrintOptions && (

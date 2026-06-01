@@ -1,11 +1,12 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Pencil, Trash2, Check, X, Gift, History, Printer, BarChart2, Camera } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, X, Gift, History, Printer, BarChart2, Camera, Globe } from "lucide-react";
 import {
   getStats, getEffectiveRewards, addCustomReward, deleteReward, editReward, redeemReward,
   getRedemptionHistory, RedemptionRecord,
 } from "@/lib/gameStorage";
 import type { RewardDef } from "@/lib/gameData";
+import { BingSearchModal } from "@/components/BingSearchModal";
 
 const EMOJI_OPTIONS = [
   "🍫","🥤","🌿","🎵","🎮","📺","🛁","🛌","🎬","🍕",
@@ -17,6 +18,8 @@ const EMOJI_OPTIONS = [
   "🐻","🐼","🐨","🐧","🦊","🐙","🐠","🦁","🚀","💎",
   "💫","✨","🔮","👑","🌙","☀️","🎵","🎸","🎹","🎺",
 ];
+
+const isImg = (s: string) => s.startsWith("data:") || s.startsWith("http");
 
 interface EditState { label: string; emoji: string; cost: string }
 type MainTab = "nagrade" | "povijest";
@@ -66,6 +69,7 @@ function EmojiPickerModal({
   onClose: () => void;
 }) {
   const imgRef = useRef<HTMLInputElement>(null);
+  const [showBing, setShowBing] = useState(false);
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -75,34 +79,47 @@ function EmojiPickerModal({
     e.target.value = "";
   }
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
-      onClick={onClose}>
-      <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-card border border-card-border rounded-t-3xl w-full max-w-md p-5 space-y-3 shadow-2xl max-h-[70vh] overflow-y-auto">
-        <div className="flex items-center justify-between">
-          <p className="font-bold text-sm">Odaberi sliku</p>
-          <button onClick={onClose} className="w-8 h-8 rounded-xl bg-muted flex items-center justify-center text-muted-foreground hover:bg-muted/80">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {EMOJI_OPTIONS.map((em) => (
-            <button key={em} onClick={() => onSelect(em)}
-              className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${current === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
-              {em}
+    <>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
+        onClick={onClose}>
+        <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
+          onClick={(e) => e.stopPropagation()}
+          className="bg-card border border-card-border rounded-t-3xl w-full max-w-md p-5 space-y-3 shadow-2xl max-h-[70vh] overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <p className="font-bold text-sm">Odaberi sliku</p>
+            <button onClick={onClose} className="w-8 h-8 rounded-xl bg-muted flex items-center justify-center text-muted-foreground hover:bg-muted/80">
+              <X className="w-4 h-4" />
             </button>
-          ))}
-        </div>
-        <button onClick={() => imgRef.current?.click()}
-          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-3 text-sm font-semibold text-primary hover:bg-primary/5 transition">
-          <Camera className="w-4 h-4" />
-          Odaberi sliku iz galerije
-        </button>
-        <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {EMOJI_OPTIONS.map((em) => (
+              <button key={em} onClick={() => onSelect(em)}
+                className={`text-2xl p-1.5 rounded-xl border-2 transition-all ${current === em ? "border-primary bg-primary/10 scale-110" : "border-transparent hover:border-muted"}`}>
+                {em}
+              </button>
+            ))}
+          </div>
+          <button onClick={() => imgRef.current?.click()}
+            className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-3 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+            <Camera className="w-4 h-4" />
+            Odaberi sliku iz galerije
+          </button>
+          <button onClick={() => setShowBing(true)}
+            className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-violet-400/60 rounded-xl py-3 text-sm font-semibold text-violet-600 hover:bg-violet-50 transition">
+            <Globe className="w-4 h-4" />
+            Slika s interneta
+          </button>
+          <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+        </motion.div>
       </motion.div>
-    </motion.div>
+      {showBing && (
+        <BingSearchModal
+          onSelect={(url) => { onUpload(url); setShowBing(false); onClose(); }}
+          onClose={() => setShowBing(false)}
+        />
+      )}
+    </>
   );
 }
 
@@ -221,7 +238,7 @@ export default function Nagrade() {
             <div className="flex items-center gap-2">
               <button onClick={() => setShowEmojiPicker(true)}
                 className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
-                {editState.emoji.startsWith("data:")
+                {isImg(editState.emoji)
                   ? <img src={editState.emoji} alt="" className="w-full h-full object-cover" />
                   : <span className="text-2xl">{editState.emoji}</span>}
               </button>
@@ -250,7 +267,7 @@ export default function Nagrade() {
             <div className="flex items-center gap-2">
               <button onClick={() => setShowNewEmojiPicker(true)}
                 className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center border border-input hover:bg-muted/80 transition shrink-0 overflow-hidden">
-                {newState.emoji.startsWith("data:")
+                {isImg(newState.emoji)
                   ? <img src={newState.emoji} alt="" className="w-full h-full object-cover" />
                   : <span className="text-2xl">{newState.emoji}</span>}
               </button>
@@ -313,7 +330,7 @@ export default function Nagrade() {
                 <motion.div key={reward.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
                   className={`bg-card border rounded-2xl p-4 flex flex-col items-center text-center gap-2 shadow-sm transition-all ${canAfford ? "border-primary/30" : "border-card-border"}`}>
                   <div className="relative w-14 h-14 flex items-center justify-center">
-                    {reward.emoji.startsWith("data:")
+                    {isImg(reward.emoji)
                       ? <img src={reward.emoji} alt="" className="w-14 h-14 rounded-2xl object-cover" />
                       : <span className="text-4xl">{reward.emoji}</span>}
                   </div>
@@ -386,7 +403,7 @@ export default function Nagrade() {
                   {sortedHistory.map((r, idx) => (
                     <motion.div key={r.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}
                       className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
-                      {r.rewardEmoji.startsWith("data:")
+                      {isImg(r.rewardEmoji)
                         ? <img src={r.rewardEmoji} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
                         : <span className="text-2xl shrink-0">{r.rewardEmoji}</span>}
                       <div className="flex-1 min-w-0">
@@ -405,17 +422,14 @@ export default function Nagrade() {
                   {summary.map((s, idx) => (
                     <motion.div key={s.label} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.03 }}
                       className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
-                      {s.emoji.startsWith("data:")
+                      {isImg(s.emoji)
                         ? <img src={s.emoji} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
                         : <span className="text-2xl shrink-0">{s.emoji}</span>}
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold text-sm">{s.label}</p>
-                        <p className="text-xs text-muted-foreground truncate">Zadnji put: {s.dates[s.dates.length - 1]}</p>
+                        <p className="font-bold text-sm truncate">{s.label}</p>
+                        <p className="text-xs text-muted-foreground">{s.dates.slice(-3).join(", ")}</p>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-xl font-black text-primary">{s.count}×</p>
-                        <p className="text-[10px] text-muted-foreground">puta</p>
-                      </div>
+                      <span className="text-lg font-black text-primary shrink-0">{s.count}×</span>
                     </motion.div>
                   ))}
                 </div>

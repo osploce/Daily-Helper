@@ -524,10 +524,13 @@ export default function Home() {
           <Gift className="w-6 h-6 text-pink-500" />
           <div>
             <p className="font-bold text-base">Nagrade</p>
-            <p className="text-xs text-muted-foreground">{stats.totalXp} bod. · {redeemedCount} iskorišteno</p>
+            <p className="text-xs text-muted-foreground">{stats.totalXp} bod. raspoloživo</p>
           </div>
         </div>
-        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        <div className="flex items-center gap-2">
+          {redeemedCount > 0 && <span className="text-2xl font-black text-pink-500">{redeemedCount}</span>}
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        </div>
       </div>
     </div>
   );
