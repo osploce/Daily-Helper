@@ -7,6 +7,34 @@ import {
 
 type View = "tjedan" | "mjesec" | "godina";
 
+const BADGE_COLORS = [
+  "from-yellow-400 to-orange-400", "from-emerald-400 to-teal-500",
+  "from-sky-400 to-blue-500", "from-purple-400 to-violet-500",
+  "from-rose-400 to-pink-500", "from-amber-400 to-yellow-500",
+  "from-cyan-400 to-sky-500", "from-lime-400 to-emerald-500",
+  "from-orange-400 to-red-500", "from-indigo-400 to-purple-500",
+  "from-pink-400 to-rose-500", "from-teal-400 to-cyan-500",
+  "from-violet-400 to-purple-600", "from-fuchsia-400 to-pink-500",
+  "from-green-400 to-emerald-500", "from-blue-400 to-indigo-500",
+  "from-red-400 to-rose-500", "from-yellow-500 to-amber-500",
+  "from-teal-500 to-green-400", "from-purple-500 to-fuchsia-500",
+];
+
+const ICON_EMOJI: Record<string, string> = {
+  star: "⭐", "check-circle": "✅", award: "🎖️", trophy: "🏆",
+  flame: "🔥", zap: "⚡", crown: "👑", heart: "❤️", users: "👥",
+  home: "🏠", brain: "🧠", activity: "📊", gem: "💎", briefcase: "💼",
+  sparkles: "✨", shield: "🛡️", rocket: "🚀",
+};
+
+function isImg(s: string) { return s.startsWith("http") || s.startsWith("data:") || s.startsWith("/"); }
+
+function badgeColor(badgeId: string) {
+  let h = 0;
+  for (let i = 0; i < badgeId.length; i++) h = (h * 31 + badgeId.charCodeAt(i)) >>> 0;
+  return BADGE_COLORS[h % BADGE_COLORS.length];
+}
+
 const HR_DAYS = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
 const HR_MONTHS = ["Sij", "Velj", "Ožu", "Tra", "Svi", "Lip", "Srp", "Kol", "Ruj", "Lis", "Stu", "Pro"];
 const HR_MONTHS_FULL = ["Siječanj", "Veljača", "Ožujak", "Travanj", "Svibanj", "Lipanj",
@@ -294,7 +322,11 @@ export default function Stats() {
             {[...badgeHistory].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5).map((r, i) => (
               <div key={`${r.badgeId}-${r.timestamp}`}
                 className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
-                <span className="text-2xl shrink-0">{r.icon}</span>
+                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${badgeColor(r.badgeId)} flex items-center justify-center text-white shadow-sm shrink-0`}>
+                  {isImg(r.icon)
+                    ? <img src={r.icon} alt="" className="w-6 h-6 rounded-full object-cover" />
+                    : <span className="text-lg">{ICON_EMOJI[r.icon] ?? r.icon}</span>}
+                </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm truncate">{r.label}</p>
                   <p className="text-xs text-muted-foreground">{r.date}</p>
