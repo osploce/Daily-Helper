@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Pencil, Trash2, Check, X, Gift, History, Printer, BarChart2, Camera, Globe } from "lucide-react";
 import {
   getStats, getEffectiveRewards, addCustomReward, deleteReward, editReward, redeemReward,
-  getRedemptionHistory, RedemptionRecord,
+  getRedemptionHistory, deleteRedemptionRecord, RedemptionRecord,
 } from "@/lib/gameStorage";
 import type { RewardDef } from "@/lib/gameData";
 import { BingSearchModal } from "@/components/BingSearchModal";
@@ -156,6 +156,7 @@ export default function Nagrade() {
   const [showNewEmojiPicker, setShowNewEmojiPicker] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [pendingDeleteRecordId, setPendingDeleteRecordId] = useState<string | null>(null);
   const [mainTab, setMainTab] = useState<MainTab>("nagrade");
   const [historyView, setHistoryView] = useState<"kronolosko" | "sazetak">("kronolosko");
   const [history, setHistory] = useState<RedemptionRecord[]>(() => getRedemptionHistory());
@@ -208,6 +209,11 @@ export default function Nagrade() {
           <ConfirmDialog
             onConfirm={() => { deleteReward(pendingDeleteId); setPendingDeleteId(null); refresh(); }}
             onCancel={() => setPendingDeleteId(null)} />
+        )}
+        {pendingDeleteRecordId && (
+          <ConfirmDialog
+            onConfirm={() => { deleteRedemptionRecord(pendingDeleteRecordId); setPendingDeleteRecordId(null); refresh(); }}
+            onCancel={() => setPendingDeleteRecordId(null)} />
         )}
         {showEmojiPicker && (
           <EmojiPickerModal current={editState.emoji}
@@ -295,8 +301,8 @@ export default function Nagrade() {
           <p className="text-muted-foreground text-base mt-0.5">Zamijeni bodove za nagrade...</p>
         </div>
         <button onClick={() => handlePrint(history)}
-          className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60 mt-1">
-          <Printer className="w-3.5 h-3.5" />
+          className="flex items-center gap-2 bg-muted text-foreground font-bold px-4 py-2 rounded-xl text-sm hover:bg-muted/80 transition-all shadow-sm">
+          <Printer className="w-4 h-4" />
           Ispiši
         </button>
       </div>
@@ -345,7 +351,7 @@ export default function Nagrade() {
                   <p className={`text-xs font-black ${canAfford ? "text-primary" : "text-muted-foreground"}`}>{reward.cost} bodova</p>
                   <button data-testid={`button-redeem-${reward.id}`} onClick={() => handleRedeem(reward)} disabled={!canAfford}
                     className={`w-full py-1.5 rounded-xl text-xs font-bold transition-all ${canAfford ? "bg-primary text-primary-foreground hover:opacity-90 active:scale-95" : "bg-muted text-muted-foreground cursor-not-allowed"}`}>
-                    {canAfford ? "Zamijeni" : `Još ${reward.cost - stats.totalXp} bod.`}
+                    {canAfford ? "Zamijeni" : `Još ${reward.cost - stats.totalXp} bodova`}
                   </button>
                   <div className="flex gap-1.5 w-full">
                     <button data-testid={`button-edit-reward-${reward.id}`} onClick={() => startEdit(reward)}
@@ -384,23 +390,16 @@ export default function Nagrade() {
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-2">
-                <div className="flex rounded-xl overflow-hidden border border-card-border flex-1">
-                  <button onClick={() => setHistoryView("kronolosko")}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold transition-all ${historyView === "kronolosko" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
-                    <History className="w-3.5 h-3.5" />
-                    Kronološki
-                  </button>
-                  <button onClick={() => setHistoryView("sazetak")}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold transition-all ${historyView === "sazetak" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
-                    <BarChart2 className="w-3.5 h-3.5" />
-                    Sažetak
-                  </button>
-                </div>
-                <button onClick={() => handlePrint(history)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-card-border text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/20 transition shrink-0">
-                  <Printer className="w-3.5 h-3.5" />
-                  Ispiši
+              <div className="flex rounded-xl overflow-hidden border border-card-border">
+                <button onClick={() => setHistoryView("kronolosko")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold transition-all ${historyView === "kronolosko" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
+                  <History className="w-3.5 h-3.5" />
+                  Kronološki
+                </button>
+                <button onClick={() => setHistoryView("sazetak")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold transition-all ${historyView === "sazetak" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
+                  <BarChart2 className="w-3.5 h-3.5" />
+                  Sažetak
                 </button>
               </div>
 
@@ -415,9 +414,13 @@ export default function Nagrade() {
                         : <span className="text-2xl shrink-0">{r.rewardEmoji}</span>}
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-sm truncate">{r.rewardLabel}</p>
-                        <p className="text-xs text-muted-foreground">{r.date}</p>
+                        <p className="text-xs text-muted-foreground">{r.date}{r.cost ? ` · ${r.cost} bod.` : ""}</p>
                       </div>
                       <span className="text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5 shrink-0">#{sortedHistory.length - idx}</span>
+                      <button onClick={() => setPendingDeleteRecordId(r.id)}
+                        className="w-7 h-7 rounded-lg bg-rose-50 text-rose-400 flex items-center justify-center hover:bg-rose-100 transition shrink-0">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </motion.div>
                   ))}
                 </div>

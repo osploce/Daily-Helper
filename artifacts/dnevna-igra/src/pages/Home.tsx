@@ -394,7 +394,7 @@ export default function Home() {
                     <div className="space-y-2">
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Slika avatara</p>
                       <button onClick={() => fileInputRef.current?.click()}
-                        className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+                        className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-yellow-400 rounded-xl py-2.5 text-sm font-semibold text-yellow-600 hover:bg-yellow-50 transition">
                         <Camera className="w-4 h-4" />
                         Slika iz galerije
                       </button>
@@ -620,16 +620,16 @@ export default function Home() {
         return (
           <div className="bg-muted/50 border border-card-border rounded-2xl px-4 py-3 flex items-center justify-around text-center">
             <div>
-              <div className="text-xl font-black text-primary">{categoryList.length}</div>
-              <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Kategorije</div>
+              <div className="text-[10px] text-muted-foreground font-semibold">Kategorije</div>
+              <div className="text-xl font-black text-primary mt-0.5">{categoryList.length}</div>
             </div>
             <div>
-              <div className="text-xl font-black text-primary">{progress.completed}<span className="text-sm font-semibold text-muted-foreground">/{progress.total}</span></div>
-              <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Zadaci</div>
+              <div className="text-[10px] text-muted-foreground font-semibold">Zadaci</div>
+              <div className="text-xl font-black text-primary mt-0.5">{progress.completed}<span className="text-sm font-semibold text-muted-foreground">/{progress.total}</span></div>
             </div>
             <div>
-              <div className="text-xl font-black text-primary">{earnedXp}<span className="text-sm font-semibold text-muted-foreground">/{totalXpPossible}</span></div>
-              <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">Bodovi</div>
+              <div className="text-[10px] text-muted-foreground font-semibold">Bodovi</div>
+              <div className="text-xl font-black text-primary mt-0.5">{earnedXp}<span className="text-sm font-semibold text-muted-foreground">/{totalXpPossible}</span></div>
             </div>
           </div>
         );
@@ -656,7 +656,7 @@ export default function Home() {
           <Gift className="w-6 h-6 text-pink-500" />
           <div>
             <p className="font-bold text-base">Nagrade</p>
-            <p className="text-xs text-muted-foreground">{stats.totalXp} bod. raspoloživo</p>
+            <p className="text-xs text-muted-foreground">{stats.totalXp} bodova raspoloživo{redeemedCount > 0 ? ` · ${redeemedCount} iskor.` : ""}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

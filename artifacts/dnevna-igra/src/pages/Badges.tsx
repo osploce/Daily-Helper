@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Printer, Pencil, Trash2, Check, X, Plus, Lock, Star as StarIcon, Globe, Camera } from "lucide-react";
+import { Printer, Pencil, Trash2, Check, X, Plus, Lock, Star as StarIcon, Globe, Camera, History, BarChart2 } from "lucide-react";
 import {
   Star, CheckCircle2, Award, Trophy, Flame, Zap, Crown,
   Heart, Users, Home, Brain, Activity, Gem, Briefcase,
@@ -12,6 +12,7 @@ import {
   getBadgeCustomization, getDeletedBuiltInBadges, customizeBadge, deleteBuiltInBadge,
   getCustomBadges, addCustomBadge, deleteCustomBadge, customizeCustomBadge,
   getEarnedCustomBadges, toggleCustomBadgeEarned,
+  getBadgeHistory, BadgeHistoryRecord,
 } from "@/lib/gameStorage";
 import type { CustomBadgeDef } from "@/lib/gameStorage";
 import { BingSearchModal } from "@/components/BingSearchModal";
@@ -165,12 +166,17 @@ export default function Badges() {
   const imgRef = useRef<HTMLInputElement>(null);
   const editImgRef = useRef<HTMLInputElement>(null);
 
+  const [mainTab, setMainTab] = useState<"bedzevi" | "povijest">("bedzevi");
+  const [historyView, setHistoryView] = useState<"kronolosko" | "sazetak">("kronolosko");
+  const [badgeHistory, setBadgeHistory] = useState<BadgeHistoryRecord[]>(() => getBadgeHistory());
+
   function refresh() {
     setStats(getStats());
     setDeletedBuiltIn(getDeletedBuiltInBadges());
     setCustomizations(Object.fromEntries(BADGES.map((b) => [b.id, getBadgeCustomization(b.id)])));
     setCustomBadges(getCustomBadges());
     setEarnedCustom(getEarnedCustomBadges());
+    setBadgeHistory(getBadgeHistory());
   }
 
   function startEdit(id: string, label: string, desc: string, isCustom: boolean, icon: string) {
@@ -360,7 +366,7 @@ export default function Badges() {
           <h2 className="text-2xl font-bold">Bedževi</h2>
           <p className="text-muted-foreground text-base mt-0.5">{totalEarned} od {totalBadges} osvojeno</p>
         </div>
-        {totalEarned > 0 && (
+        {totalEarned > 0 && mainTab === "bedzevi" && (
           <button data-testid="button-print-badges" onClick={() => handlePrint(allEarnedIds, allBadgeLabels, playerName)}
             className="flex items-center gap-2 bg-muted text-foreground font-bold px-4 py-2 rounded-xl text-sm hover:bg-muted/80 transition-all shadow-sm">
             <Printer className="w-4 h-4" />
@@ -375,35 +381,124 @@ export default function Badges() {
           transition={{ duration: 0.8, ease: "easeOut" }} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        {/* Built-in badges */}
-        {visibleBuiltIn.map((badge) => {
-          const label = customizations[badge.id]?.label ?? badge.label;
-          const description = customizations[badge.id]?.description ?? badge.description;
-          const customIconStr = customizations[badge.id]?.icon;
-          const icon = customIconStr
-            ? (isImg(customIconStr)
-              ? <img src={customIconStr} alt="" className="w-10 h-10 rounded-full object-cover" />
-              : <span className="text-3xl">{customIconStr}</span>)
-            : (ICON_MAP[badge.icon] ?? <StarIcon className="w-8 h-8" />);
-          const rawIconStr = customIconStr ?? ICON_EMOJI[badge.icon] ?? "⭐";
-          return renderBadgeCard(badge.id, label, description, icon, rawIconStr, earned.includes(badge.id), false);
-        })}
-
-        {/* Custom badges */}
-        {customBadges.map((badge) => {
-          const icon = badge.icon;
-          return renderBadgeCard(badge.id, badge.label, badge.description, icon, badge.icon, earnedCustom.includes(badge.id), true);
-        })}
-
-        <motion.div layout className="col-span-2">
-          <button onClick={() => setAddingBadge(true)}
-            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
-            <Plus className="w-4 h-4" />
-            Dodaj novi bedž
-          </button>
-        </motion.div>
+      {/* Main tabs */}
+      <div className="flex rounded-2xl overflow-hidden border border-card-border">
+        <button onClick={() => setMainTab("bedzevi")}
+          className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold transition-all ${mainTab === "bedzevi" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
+          <StarIcon className="w-4 h-4" />
+          Bedževi
+        </button>
+        <button onClick={() => { setMainTab("povijest"); refresh(); }}
+          className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold transition-all ${mainTab === "povijest" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
+          <History className="w-4 h-4" />
+          Povijest
+          {badgeHistory.length > 0 && <span className="bg-white/30 rounded-full text-xs px-1.5 py-0.5 font-black">{badgeHistory.length}</span>}
+        </button>
       </div>
+
+      {/* ── BEDŽEVI TAB ── */}
+      {mainTab === "bedzevi" && (
+        <div className="grid grid-cols-2 gap-4">
+          {visibleBuiltIn.map((badge) => {
+            const label = customizations[badge.id]?.label ?? badge.label;
+            const description = customizations[badge.id]?.description ?? badge.description;
+            const customIconStr = customizations[badge.id]?.icon;
+            const icon = customIconStr
+              ? (isImg(customIconStr)
+                ? <img src={customIconStr} alt="" className="w-10 h-10 rounded-full object-cover" />
+                : <span className="text-3xl">{customIconStr}</span>)
+              : (ICON_MAP[badge.icon] ?? <StarIcon className="w-8 h-8" />);
+            const rawIconStr = customIconStr ?? ICON_EMOJI[badge.icon] ?? "⭐";
+            return renderBadgeCard(badge.id, label, description, icon, rawIconStr, earned.includes(badge.id), false);
+          })}
+          {customBadges.map((badge) => {
+            const icon = badge.icon;
+            return renderBadgeCard(badge.id, badge.label, badge.description, icon, badge.icon, earnedCustom.includes(badge.id), true);
+          })}
+          <motion.div layout className="col-span-2">
+            <button onClick={() => setAddingBadge(true)}
+              className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary/8 border-2 border-primary/25 py-4 text-sm font-bold text-primary hover:bg-primary/15 hover:border-primary/50 transition-all">
+              <Plus className="w-4 h-4" />
+              Dodaj novi bedž
+            </button>
+          </motion.div>
+        </div>
+      )}
+
+      {/* ── POVIJEST TAB ── */}
+      {mainTab === "povijest" && (
+        <div className="space-y-4">
+          {badgeHistory.length === 0 ? (
+            <div className="bg-card border border-card-border rounded-2xl p-8 text-center space-y-3">
+              <div className="text-5xl">🏆</div>
+              <p className="font-bold text-lg">Još nema osvojenih bedževa.</p>
+              <p className="text-muted-foreground text-sm">Završavaj zadatke i bedževi će se ovdje bilježiti.</p>
+            </div>
+          ) : (
+            <>
+              <div className="flex rounded-xl overflow-hidden border border-card-border">
+                <button onClick={() => setHistoryView("kronolosko")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold transition-all ${historyView === "kronolosko" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
+                  <History className="w-3.5 h-3.5" />
+                  Kronološki
+                </button>
+                <button onClick={() => setHistoryView("sazetak")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold transition-all ${historyView === "sazetak" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
+                  <BarChart2 className="w-3.5 h-3.5" />
+                  Sažetak
+                </button>
+              </div>
+
+              {historyView === "kronolosko" && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground">Ukupno: {badgeHistory.length} osvoj. bedževa</p>
+                  {[...badgeHistory].sort((a, b) => b.timestamp - a.timestamp).map((r, idx) => (
+                    <motion.div key={`${r.badgeId}-${r.timestamp}`} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.02 }}
+                      className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
+                      {isImg(r.icon)
+                        ? <img src={r.icon} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                        : <span className="text-2xl shrink-0">{r.icon}</span>}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-sm truncate">{r.label}</p>
+                        <p className="text-xs text-muted-foreground">{r.date}</p>
+                      </div>
+                      <span className="text-xs font-bold text-primary bg-primary/10 rounded-full px-2 py-0.5 shrink-0">#{badgeHistory.length - idx}</span>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+
+              {historyView === "sazetak" && (() => {
+                const summaryMap: Record<string, { label: string; icon: string; count: number; dates: string[] }> = {};
+                for (const r of badgeHistory) {
+                  if (!summaryMap[r.badgeId]) summaryMap[r.badgeId] = { label: r.label, icon: r.icon, count: 0, dates: [] };
+                  summaryMap[r.badgeId].count += 1;
+                  summaryMap[r.badgeId].dates.push(r.date);
+                }
+                const summaryList = Object.values(summaryMap).sort((a, b) => b.count - a.count);
+                return (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground">{summaryList.length} vrsta bedževa osvoj.</p>
+                    {summaryList.map((s, idx) => (
+                      <motion.div key={s.label} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.03 }}
+                        className="bg-card border border-card-border rounded-2xl px-4 py-3 flex items-center gap-3">
+                        {isImg(s.icon)
+                          ? <img src={s.icon} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                          : <span className="text-2xl shrink-0">{s.icon}</span>}
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-sm truncate">{s.label}</p>
+                          <p className="text-xs text-muted-foreground">{s.dates.slice(-3).join(", ")}</p>
+                        </div>
+                        <span className="text-lg font-black text-primary shrink-0">{s.count}×</span>
+                      </motion.div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Add badge — centered modal */}
       <AnimatePresence>

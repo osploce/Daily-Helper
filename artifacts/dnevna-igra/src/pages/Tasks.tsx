@@ -474,8 +474,8 @@ export default function Tasks() {
           <h2 className="text-2xl font-bold">Današnji zadaci</h2>
           <p className="text-muted-foreground text-base mt-0.5">{doneCount}/{totalTasks} završeno</p>
         </div>
-        <button onClick={openPrintOptions} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition px-2.5 py-1.5 rounded-xl hover:bg-muted/60 mt-1">
-          <Printer className="w-3.5 h-3.5" />
+        <button onClick={openPrintOptions} className="flex items-center gap-2 bg-muted text-foreground font-bold px-4 py-2 rounded-xl text-sm hover:bg-muted/80 transition-all shadow-sm">
+          <Printer className="w-4 h-4" />
           Ispiši
         </button>
       </div>

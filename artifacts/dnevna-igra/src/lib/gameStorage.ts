@@ -418,12 +418,22 @@ function updateStreak(stats: GameStats, completed: string[]) {
   }
 }
 
+function addBadgeHistoryRecord(badge: { id: string; label: string; icon: string }) {
+  const now = new Date();
+  const date = now.toLocaleDateString("hr-HR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const record: BadgeHistoryRecord = { badgeId: badge.id, label: badge.label, icon: badge.icon, date, timestamp: Date.now() };
+  const history = getBadgeHistory();
+  history.push(record);
+  localStorage.setItem(sk("badge_history"), JSON.stringify(history));
+}
+
 function checkBadges(stats: GameStats): string[] {
   const newBadges: string[] = [];
   for (const badge of BADGES) {
     if (!stats.earnedBadges.includes(badge.id) && badge.condition(stats)) {
       stats.earnedBadges.push(badge.id);
       newBadges.push(badge.id);
+      addBadgeHistoryRecord(badge);
     }
   }
   return newBadges;
@@ -579,9 +589,24 @@ export interface RedemptionRecord {
   rewardId: string;
   rewardLabel: string;
   rewardEmoji: string;
+  cost: number;
   date: string;          // "DD.MM.YYYY"
   isoDate: string;       // "YYYY-MM-DD" for sorting
   timestamp: number;
+}
+
+export interface BadgeHistoryRecord {
+  badgeId: string;
+  label: string;
+  icon: string;
+  date: string;
+  timestamp: number;
+}
+
+export function getBadgeHistory(): BadgeHistoryRecord[] {
+  const raw = localStorage.getItem(sk("badge_history"));
+  if (raw) { try { return JSON.parse(raw) as BadgeHistoryRecord[]; } catch { /* ignore */ } }
+  return [];
 }
 
 export function getRedemptionHistory(): RedemptionRecord[] {
@@ -599,6 +624,7 @@ function addRedemptionRecord(reward: RewardDef) {
     rewardId: reward.id,
     rewardLabel: reward.label,
     rewardEmoji: reward.emoji,
+    cost: reward.cost,
     date,
     isoDate,
     timestamp: Date.now(),
@@ -606,6 +632,17 @@ function addRedemptionRecord(reward: RewardDef) {
   const history = getRedemptionHistory();
   history.push(record);
   localStorage.setItem(sk("redemptions"), JSON.stringify(history));
+}
+
+export function deleteRedemptionRecord(recordId: string): void {
+  const history = getRedemptionHistory();
+  const record = history.find((r) => r.id === recordId);
+  if (!record) return;
+  const updated = history.filter((r) => r.id !== recordId);
+  localStorage.setItem(sk("redemptions"), JSON.stringify(updated));
+  const stats = getStats();
+  stats.totalXp += record.cost ?? 0;
+  saveStats(stats);
 }
 
 export function redeemReward(rewardId: string): { success: boolean; message: string } {
